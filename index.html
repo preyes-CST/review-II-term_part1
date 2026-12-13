@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENGLISH QUEST: THE ULTIMATE B1 CHALLENGE | Colegio San Tarsicio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f172a;
+      --royal: #1e3a8a;
+      --cyan: #06b6d4;
+      --purple: #7c3aed;
+      --yellow: #facc15;
+      --green: #16a34a;
+      --red: #dc2626;
+    }
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #0f172a;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .game-card {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 2px solid rgba(6, 182, 212, 0.35);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .territory-card {
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+    .territory-card:hover:not(.locked-card) {
+      transform: translateY(-4px);
+      border-color: #facc15;
+      box-shadow: 0 12px 28px rgba(6, 182, 212, 0.35);
+    }
+    .avatar-btn.selected {
+      background-color: #7c3aed;
+      border-color: #facc15;
+      transform: scale(1.12);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.65);
+    }
+    @keyframes shakeHeart {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.3) rotate(-12deg); }
+      50% { transform: scale(0.85) rotate(12deg); }
+      75% { transform: scale(1.15) rotate(-6deg); }
+    }
+    .heart-lost {
+      animation: shakeHeart 0.55s ease;
+    }
+    @keyframes popFloat {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-42px) scale(1.25); }
+    }
+    .points-popup {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      animation: popFloat 1.1s ease-out forwards;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .screen-anim {
+      animation: slideIn 0.35s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Floating Points Container -->
+  <div id="pointsPopContainer"></div>
+
+  <!-- TOP HUD BAR (Hidden on Welcome Screen) -->
+  <header id="hudBar" class="hidden sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b-2 border-cyan-500/40 shadow-xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Player Identity -->
+      <div class="flex items-center gap-2.5">
+        <div id="hudAvatar" class="w-11 h-11 rounded-2xl bg-purple-700 border-2 border-yellow-400 flex items-center justify-center text-2xl shadow">🦁</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="hudName" class="font-display font-bold text-sm sm:text-base text-white">Explorer</span>
+            <span id="hudGradeGroup" class="text-xs font-extrabold bg-blue-900 text-cyan-300 px-2 py-0.5 rounded-full border border-cyan-500/30">Grade 7</span>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span id="hudLevelBadge" class="font-bold text-yellow-400">CEFR B1 · Stage 1: Explorer</span>
+            <span>•</span>
+            <span id="hudMissionLabel" class="text-cyan-300 font-semibold">Adventure Map</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="hidden lg:flex flex-col w-52">
+        <div class="flex justify-between text-xs font-extrabold mb-1">
+          <span class="text-slate-300">QUEST PROGRESS</span>
+          <span id="hudProgressText" class="text-cyan-400">0%</span>
+        </div>
+        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="hudProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-yellow-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Lives, Points & Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Lives -->
+        <div id="hudLives" class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-xl border border-red-500/40 text-base sm:text-lg" title="Remaining Lives">
+          <span>❤️</span><span>❤️</span><span>❤️</span>
+        </div>
+        <!-- Points -->
+        <div class="bg-slate-900 px-3 py-1.5 rounded-xl border border-yellow-400/50 flex items-center gap-1.5">
+          <span class="text-yellow-400 text-base">⭐</span>
+          <span id="hudPoints" class="font-display font-bold text-yellow-300 text-sm sm:text-base">0</span>
+          <span class="text-xs text-slate-400 font-bold hidden sm:inline">PTS</span>
+        </div>
+        <!-- Badges Modal Button -->
+        <button onclick="openBadgesModal()" class="bg-purple-700 hover:bg-purple-600 text-white text-xs font-extrabold px-3 py-2 rounded-xl border border-purple-400/40 transition cursor-pointer flex items-center gap-1">
+          <span>🏅</span>
+          <span class="hidden sm:inline">Badges</span>
+          <span id="hudBadgeCount" class="bg-yellow-400 text-slate-950 px-1.5 py-0.2 rounded-full text-xs">0</span>
+        </button>
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" onclick="toggleSound()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 text-sm font-bold p-2 rounded-xl border border-slate-700 cursor-pointer" title="Toggle Sound">
+          🔊
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 1. WELCOME & REGISTRATION SCREEN ==================== -->
+    <section id="welcomeScreen" class="screen-anim max-w-3xl mx-auto my-4">
+      <div class="game-card rounded-3xl p-6 sm:p-10 text-center relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 bg-blue-950/90 border border-cyan-400/40 text-cyan-300 text-xs font-extrabold uppercase tracking-widest px-4 py-1.5 rounded-full mb-4">
+          <span>🏫 Colegio San Tarsicio</span>
+          <span>•</span>
+          <span>Grade 7 English (B1 CEFR)</span>
+          <span>•</span>
+          <span>Aug–Oct 2026</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-bold tracking-tight bg-gradient-to-r from-yellow-300 via-cyan-300 to-purple-400 bg-clip-text text-transparent">
+          ENGLISH QUEST
+        </h1>
+        <p class="font-display text-xl sm:text-2xl font-bold text-yellow-400 mt-1 tracking-wide">
+          THE ULTIMATE B1 CHALLENGE
+        </p>
+        <p class="text-slate-200 text-sm sm:text-base max-w-xl mx-auto mt-3 font-medium">
+          "Your English adventure starts here. Complete every mission, collect points and become a B1 English Master!"
+        </p>
+
+        <!-- Student Registration Form -->
+        <div class="mt-7 bg-slate-900/90 border border-slate-700 rounded-2xl p-5 sm:p-6 text-left space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <label for="regName" class="block text-xs font-extrabold uppercase text-cyan-300 mb-1">Student's Full Name *</label>
+              <input id="regName" type="text" placeholder="e.g., Santiago Gómez Rodríguez"
+                class="w-full bg-slate-800 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-white font-bold focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="regGrade" class="block text-xs font-extrabold uppercase text-cyan-300 mb-1">Grade</label>
+                <input id="regGrade" type="text" value="Grade 7"
+                  class="w-full bg-slate-800 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-white font-bold focus:outline-none" />
+              </div>
+              <div>
+                <label for="regGroup" class="block text-xs font-extrabold uppercase text-cyan-300 mb-1">Group *</label>
+                <select id="regGroup" class="w-full bg-slate-800 border-2 border-slate-700 focus:border-cyan-400 rounded-xl px-2.5 py-2.5 text-white font-bold focus:outline-none">
+                  <option value="7A">7A</option>
+                  <option value="7B">7B</option>
+                  <option value="7C">7C</option>
+                  <option value="7D">7D</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Avatar Picker -->
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-yellow-400 mb-2">Choose Your Explorer Avatar:</label>
+            <div id="avatarGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+              <button type="button" onclick="selectAvatar('🦁', this)" class="avatar-btn selected text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🦁</button>
+              <button type="button" onclick="selectAvatar('🦊', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🦊</button>
+              <button type="button" onclick="selectAvatar('🐼', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🐼</button>
+              <button type="button" onclick="selectAvatar('🐯', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🐯</button>
+              <button type="button" onclick="selectAvatar('🐸', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🐸</button>
+              <button type="button" onclick="selectAvatar('🐬', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🐬</button>
+              <button type="button" onclick="selectAvatar('🦉', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🦉</button>
+              <button type="button" onclick="selectAvatar('🐲', this)" class="avatar-btn text-3xl bg-slate-800 border-2 border-slate-600 rounded-2xl py-2.5 transition cursor-pointer">🐲</button>
+            </div>
+          </div>
+
+          <p id="regError" class="hidden text-red-400 text-xs font-extrabold">⚠️ Please enter your full name before starting your quest!</p>
+
+          <button onclick="startQuest()" class="w-full bg-gradient-to-r from-green-500 via-emerald-500 to-cyan-500 hover:from-green-400 hover:to-cyan-400 text-slate-950 font-display text-xl font-bold py-3.5 rounded-2xl shadow-lg transition transform hover:scale-[1.01] cursor-pointer">
+            🚀 START MY QUEST!
+          </button>
+        </div>
+
+        <!-- 3 Progressive Difficulty Levels Preview -->
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs">
+          <div class="bg-blue-950/70 border border-cyan-500/30 rounded-xl p-3">
+            <span class="font-extrabold text-cyan-300">CEFR B1 · PET PART 5 & 6 CLOZE</span>
+            <p class="text-slate-300 mt-1">Contextual lexical precision: Personality Adjectives, Descriptive Linkers & Present Tense nuances.</p>
+          </div>
+          <div class="bg-purple-950/70 border border-purple-500/30 rounded-xl p-3">
+            <span class="font-extrabold text-purple-300">CEFR B1 · KEY WORD TRANSFORMATIONS</span>
+            <p class="text-slate-300 mt-1">Cambridge B1 rephrasing: Past Continuous, Used to vs. Would, Gerund Collocations & 4 Future Forms.</p>
+          </div>
+          <div class="bg-amber-950/60 border border-yellow-500/30 rounded-xl p-3">
+            <span class="font-extrabold text-yellow-300">CEFR B1 · IELTS COHESION & WRITING</span>
+            <p class="text-slate-300 mt-1">Anaphoric/Cataphoric Reference Tracking, Narrative Writing & The 25-Question Ultimate B1 Arena.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. INTERACTIVE ADVENTURE MAP ==================== -->
+    <section id="mapScreen" class="hidden screen-anim">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">Interactive World Map · 9 Territories</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">Choose Your Next Territory</h2>
+          <p class="text-xs sm:text-sm text-slate-300">Complete each mission to unlock the next territory and earn B1 Mastery badges!</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="viewFinalResults()" id="viewResultsMapBtn" class="bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition cursor-pointer">
+            🏆 View Results & Progress Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Territory Grid -->
+      <div id="territoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ==================== 3. ACTIVE MISSION ARENA ==================== -->
+    <section id="missionScreen" class="hidden screen-anim max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <button onclick="returnToMap()" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-slate-700 cursor-pointer">
+          ← Back to World Map
+        </button>
+        <div class="flex items-center gap-2">
+          <span id="missionLevelTag" class="text-xs font-extrabold px-3 py-1 rounded-full bg-purple-900 text-purple-200 border border-purple-500/40">Level 1</span>
+          <span id="challengeCounterTag" class="text-xs font-extrabold px-3 py-1 rounded-full bg-blue-900 text-cyan-200 border border-cyan-500/40">Challenge 1 / 5</span>
+        </div>
+      </div>
+
+      <!-- Mission Banner & Collapsible Grammar/Vocab Reference -->
+      <div class="game-card rounded-3xl p-5 sm:p-7 mb-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-700 pb-4">
+          <div class="flex items-center gap-3">
+            <span id="activeMissionIcon" class="text-4xl">🏝️</span>
+            <div>
+              <h2 id="activeMissionTitle" class="text-xl sm:text-2xl font-bold text-yellow-300">Mission Title</h2>
+              <p id="activeMissionSubtitle" class="text-xs sm:text-sm text-cyan-300 font-semibold">Topic & Objective</p>
+            </div>
+          </div>
+          <button onclick="toggleReferenceBox()" class="bg-blue-900/80 hover:bg-blue-800 text-cyan-200 text-xs font-extrabold px-3.5 py-2 rounded-xl border border-cyan-400/40 cursor-pointer self-start sm:self-center">
+            📘 Study Guide / Grammar Rule
+          </button>
+        </div>
+
+        <!-- Collapsible Grammar & Vocabulary Guide -->
+        <div id="referenceBox" class="hidden mt-4 bg-slate-900/95 border border-cyan-500/40 rounded-2xl p-4 text-xs sm:text-sm text-slate-200 space-y-2"></div>
+
+        <!-- Challenge Prompt & Interactive Area -->
+        <div id="challengeContainer" class="mt-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. FINAL RESULTS & ANALYTICS SCREEN ==================== -->
+    <section id="resultsScreen" class="hidden screen-anim max-w-5xl mx-auto">
+      <div class="game-card rounded-3xl p-6 sm:p-8">
+        <div class="text-center border-b border-slate-700 pb-6">
+          <span class="inline-block bg-purple-800 text-yellow-300 text-xs font-extrabold uppercase tracking-widest px-4 py-1 rounded-full mb-2">
+            Colegio San Tarsicio · Official Quest Summary
+          </span>
+          <div class="flex items-center justify-center gap-3 mt-2">
+            <span id="resAvatar" class="text-5xl">🦁</span>
+            <div class="text-left">
+              <h2 id="resStudentName" class="text-2xl sm:text-3xl font-bold text-white">Student Name</h2>
+              <p id="resGradeGroup" class="text-xs sm:text-sm text-cyan-300 font-bold">Grade 7 · Group 7A</p>
+            </div>
+          </div>
+
+          <!-- Medal & Performance Scale Banner -->
+          <div class="mt-5 inline-block bg-gradient-to-r from-blue-950 via-purple-950 to-blue-950 border-2 border-yellow-400 rounded-2xl px-6 py-4">
+            <div id="resMedalIcon" class="text-4xl mb-1">🥇</div>
+            <h3 id="resMedalTitle" class="text-xl sm:text-2xl font-bold text-yellow-300">GOLD – B1 ENGLISH MASTER</h3>
+            <p id="resScaleLabel" class="text-xs sm:text-sm font-extrabold text-cyan-300 mt-0.5">90–100%: Outstanding – B1 Master</p>
+          </div>
+        </div>
+
+        <!-- Key Stats Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 my-6 text-center">
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Total Points</p>
+            <p id="resPoints" class="font-display text-xl font-bold text-yellow-400 mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Accuracy</p>
+            <p id="resPercentage" class="font-display text-xl font-bold text-cyan-400 mt-1">0%</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Missions</p>
+            <p id="resMissions" class="font-display text-xl font-bold text-purple-400 mt-1">0 / 9</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Correct</p>
+            <p id="resCorrect" class="font-display text-xl font-bold text-green-400 mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Incorrect</p>
+            <p id="resIncorrect" class="font-display text-xl font-bold text-red-400 mt-1">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Lives Left</p>
+            <p id="resLives" class="font-display text-xl font-bold text-rose-400 mt-1">3 ❤️</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 col-span-2 sm:col-span-1">
+            <p class="text-[11px] font-extrabold text-slate-400 uppercase">Final Rank</p>
+            <p id="resLevel" class="font-display text-sm font-bold text-yellow-300 mt-1">B1 Master</p>
+          </div>
+        </div>
+
+        <!-- Topic Performance Bar Chart & Personalized Feedback -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-5">
+            <h4 class="font-bold text-cyan-300 text-base mb-3">📊 Performance by Territory / Topic</h4>
+            <div id="topicChartContainer" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <h4 class="font-bold text-green-400 text-sm uppercase">✅ Skills Mastered</h4>
+              <p id="resSkillsMastered" class="text-xs sm:text-sm text-slate-200 mt-1">Complete missions to see your strongest B1 areas!</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-amber-400 text-sm uppercase">🎯 Topics to Review</h4>
+              <p id="resTopicsReview" class="text-xs sm:text-sm text-slate-200 mt-1">Keep practising to identify review areas.</p>
+            </div>
+            <div class="bg-blue-950/80 border border-cyan-500/30 rounded-xl p-3.5">
+              <h4 class="font-bold text-cyan-300 text-xs uppercase">💬 Personalized Teacher Feedback</h4>
+              <p id="resPersonalFeedback" class="text-xs sm:text-sm text-slate-100 mt-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-slate-700">
+          <button onclick="resetFullGame()" class="bg-purple-700 hover:bg-purple-600 text-white font-extrabold text-xs sm:text-sm py-3 px-4 rounded-2xl shadow transition cursor-pointer">
+            🔄 PLAY AGAIN
+          </button>
+          <button onclick="openMistakesModal()" class="bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs sm:text-sm py-3 px-4 rounded-2xl shadow transition cursor-pointer">
+            🔍 REVIEW MY MISTAKES
+          </button>
+          <button onclick="openBadgesModal()" class="bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-2xl shadow transition cursor-pointer">
+            🏅 VIEW MY ACHIEVEMENTS
+          </button>
+          <button onclick="downloadResultsReport()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs sm:text-sm py-3 px-4 rounded-2xl shadow transition cursor-pointer">
+            📥 DOWNLOAD MY RESULTS
+          </button>
+        </div>
+        <div class="mt-4 text-center">
+          <button onclick="returnToMap()" class="text-xs font-bold text-slate-400 hover:text-cyan-300 underline cursor-pointer">
+            ← Return to Adventure Map
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: WHY IS THIS CORRECT? (PEDAGOGICAL FEEDBACK) ==================== -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-cyan-400 rounded-3xl max-w-lg w-full p-6 shadow-2xl screen-anim">
+      <div class="flex items-center gap-3 mb-3">
+        <span id="fbStatusIcon" class="text-4xl">✅</span>
+        <div>
+          <span id="fbPointsTag" class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-green-600 text-white">+100 PTS</span>
+          <h3 id="fbHeadline" class="text-xl font-bold text-white mt-1">WHY IS THIS CORRECT?</h3>
+        </div>
+      </div>
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 space-y-2.5 text-sm">
+        <p class="text-cyan-300 font-bold"><strong>Correct Answer:</strong> <span id="fbCorrectAnswer" class="text-white"></span></p>
+        <p class="text-slate-200 leading-relaxed" id="fbExplanation"></p>
+        <div class="bg-amber-950/60 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200">
+          <strong>⚠️ Common Mistake to Avoid:</strong> <span id="fbCommonMistake"></span>
+        </div>
+      </div>
+      <button onclick="closeFeedbackAndAdvance()" class="mt-5 w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-display font-bold text-lg py-3 rounded-2xl shadow-lg cursor-pointer">
+        CONTINUE →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: MISSION FAILED (0 LIVES) ==================== -->
+  <div id="missionFailedModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-red-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl screen-anim">
+      <div class="text-5xl mb-2">💔</div>
+      <h3 class="text-2xl font-bold text-red-400">MISSION FAILED!</h3>
+      <p class="text-sm text-slate-300 mt-2">
+        You ran out of hearts on this territory! Don't worry—your previously completed territories, badges, and total score are completely safe.
+      </p>
+      <button onclick="recoverFromFailure()" class="mt-5 w-full bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+        🔄 Restore 3 Hearts & Continue from Last Checkpoint
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: ACHIEVEMENTS & MEDALS ==================== -->
+  <div id="badgesModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-yellow-400 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+        <h3 class="text-xl font-bold text-yellow-300">🏅 Achievements & B1 Mastery Medals</h3>
+        <button onclick="document.getElementById('badgesModal').classList.add('hidden')" class="text-slate-400 hover:text-white font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="badgesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: REVIEW MY MISTAKES ==================== -->
+  <div id="mistakesModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-red-400 rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+        <h3 class="text-xl font-bold text-red-300">🔍 Review My Mistakes</h3>
+        <button onclick="document.getElementById('mistakesModal').classList.add('hidden')" class="text-slate-400 hover:text-white font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <div id="mistakesList" class="space-y-3 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+    /* -------------------- 1. WEB AUDIO API SOUND ENGINE -------------------- */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      if (type === 'click') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.07);
+      } else if (type === 'correct') {
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.14, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.22);
+        });
+      } else if (type === 'wrong') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.linearRampToValueAtTime(145, now + 0.28);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (type === 'levelup') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          gain.gain.setValueAtTime(0.16, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.35);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.11); osc.stop(now + i * 0.11 + 0.35);
+        });
+      } else if (type === 'achievement') {
+        [659.25, 880, 1174.66].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.09);
+          gain.gain.setValueAtTime(0.15, now + i * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.3);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.3);
+        });
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    /* -------------------- 2. CONFETTI CANVAS ANIMATION -------------------- */
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#facc15', '#06b6d4', '#7c3aed', '#16a34a', '#f43f5e', '#ffffff'];
+      const pieces = Array.from({ length: 95 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 140,
+        w: 8 + Math.random() * 7,
+        h: 5 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 4.5,
+        vx: -2 + Math.random() * 4,
+        rot: Math.random() * 360,
+        vrot: -6 + Math.random() * 12
+      }));
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frame++;
+        if (frame < 115) requestAnimationFrame(animate);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      animate();
+    }
+
+    function showPointsPopup(text) {
+      const el = document.createElement('div');
+      el.className = 'points-popup font-display font-bold text-yellow-300 text-2xl drop-shadow-lg';
+      el.style.left = '50%';
+      el.style.top = '22%';
+      el.style.transform = 'translateX(-50%)';
+      el.textContent = text;
+      document.getElementById('pointsPopContainer').appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    /* -------------------- 3. CURRICULUM DATA (ALL 9 TERRITORIES) -------------------- */
+    const ACHIEVEMENTS_DEF = [
+      { id: 'vocab_master', icon: '🎭', title: 'Vocabulary Master', desc: 'Complete Mission 1: Personality Island' },
+      { id: 'writing_architect', icon: '🏰', title: 'Paragraph Architect', desc: 'Complete Mission 2: Writing Kingdom' },
+      { id: 'grammar_detective', icon: '🕵️', title: 'Grammar Detective', desc: 'Complete Mission 3 & 4 (Present & Past Tenses)' },
+      { id: 'story_champion', icon: '🌲', title: 'Storytelling Champion', desc: 'Complete Mission 5: Storytelling Forest' },
+      { id: 'gerund_specialist', icon: '🧪', title: 'Gerund Specialist', desc: 'Complete Mission 6: Gerund & Collocation Lab' },
+      { id: 'reading_expert', icon: '🔎', title: 'Reading Expert', desc: 'Complete Mission 7: Reference Detective HQ' },
+      { id: 'future_planner', icon: '🚀', title: 'Future Planner', desc: 'Complete Mission 8: Future World' },
+      { id: 'b1_legend', icon: '👑', title: 'Ultimate B1 Legend', desc: 'Conquer Territory 9: The Ultimate B1 Arena' }
+    ];
+
+    const MISSIONS = [
+      {
+        id: 1,
+        icon: '🏝️',
+        name: 'Personality Island',
+        level: 'CEFR B1 · PET Reading & Use of English',
+        topic: 'Personality Adjectives in B1 Context',
+        shortDesc: 'Tackle PET Part 5 Cloze, trait polarity sorting, Open Cloze, and B1 Key Word Transformations.',
+        badgeId: 'vocab_master',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🏝️ B1 Personality Vocabulary Bank & Collocations</h4>
+          <p><strong class="text-green-400">Positive B1 Traits:</strong> <em>caring</em> (shows empathy & kindness), <em>cheerful</em> (visibly optimistic), <em>outgoing</em> (extroverted & sociable), <em>honest</em> (truthful & trustworthy), <em>polite</em> (courteous & respectful), <em>helpful</em> (willing to assist), <em>funny</em> (humorous).</p>
+          <p><strong class="text-red-400">Negative / Contrasting Traits:</strong> <em>selfish</em> (self-centred, unwilling to share), <em>argumentative</em> (prone to starting debates/conflicts), <em>talkative</em> (speaks excessively), <em>shy</em> (reserved around unfamiliar people), <em>angry</em> (easily irritated).</p>
+          <p class="text-cyan-300 text-xs mt-1"><strong>B1 Exam Tip:</strong> Watch out for false friends and exact collocations (e.g., <em>have a sense of humour</em> = funny; <em>think only of oneself</em> = selfish).</p>
+        `,
+        challenges: [
+          {
+            type: 'mcq',
+            title: 'Challenge 1 · PET Part 5 Multiple-Choice Cloze',
+            prompt: 'Read the B1 passage and choose the best word for the gap:\n"During our group science project at Colegio San Tarsicio, Sofía listened to everyone\'s ideas patiently and never lost her temper, even when we disagreed. Unlike some _______ classmates who turn every minor discussion into a heated debate, Sofía keeps the team united."',
+            hint: 'Look at the contrast clue: "who turn every minor discussion into a heated debate".',
+            options: ['A. outgoing', 'B. argumentative', 'C. talkative', 'D. cheerful'],
+            answer: 1,
+            explanation: '"Argumentative" accurately describes someone who frequently starts debates or disagrees aggressively.',
+            mistake: '"Talkative" only means speaking a lot, whereas "argumentative" specifically implies starting conflicts or debates.'
+          },
+          {
+            type: 'classify',
+            title: 'Challenge 2 · B1 Trait Polarity Matrix',
+            prompt: 'Classify these 6 personality adjectives into Positive (+) or Negative (–) interpersonal traits:',
+            hint: 'Evaluate whether each trait builds trust and cooperation or creates social friction.',
+            items: [
+              { word: 'caring', cat: 'Positive' },
+              { word: 'selfish', cat: 'Negative' },
+              { word: 'cheerful', cat: 'Positive' },
+              { word: 'argumentative', cat: 'Negative' },
+              { word: 'polite', cat: 'Positive' },
+              { word: 'angry', cat: 'Negative' }
+            ],
+            categories: ['Positive', 'Negative'],
+            explanation: 'Caring, cheerful, and polite foster positive relationships; selfish, argumentative, and angry describe negative behaviours.',
+            mistake: 'Confusing "argumentative" with "persuasive"—in B1 English, argumentative carries a negative meaning.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (One Word)',
+            prompt: 'Complete the gap with ONE exact B1 personality adjective from the word bank:\n"Although Martín used to feel quite _______ when speaking in front of strangers, joining the drama club has made him much more confident and outgoing."',
+            hint: 'We need the exact 3-letter antonym of "outgoing / confident".',
+            answers: ['shy'],
+            placeholder: 'Type 1 word...',
+            explanation: '"Shy" contrasts directly with "outgoing" and fits "nervous when speaking in front of strangers".',
+            mistake: 'Writing a noun (*shyness) instead of the predicate adjective "shy" after "feel".'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · B1 Reading Inference (Character Profile)',
+            prompt: 'Read the extract:\n"Whenever a new student transfers to Grade 7, Alejandro is the first to introduce himself, share his class notes, and invite them to sit at his lunch table. However, he sometimes gets carried away chatting during silent reading time."\nWhich pair of adjectives most accurately summarizes Alejandro?',
+            hint: 'Balance his warm welcoming actions with his tendency to chat too much.',
+            options: [
+              'A. Shy and selfish',
+              'B. Helpful and talkative',
+              'C. Argumentative and honest',
+              'D. Angry and polite'
+            ],
+            answer: 1,
+            explanation: 'Sharing notes and welcoming newcomers show he is "helpful", while chatting during silent reading indicates he is "talkative".',
+            mistake: 'Ignoring the second sentence ("gets carried away chatting") when selecting the two-adjective pair.'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 5 · Cambridge PET Key Word Transformation',
+            prompt: 'Complete the second sentence so that it has a similar meaning to the first sentence, using the word given. Do not change the word given. Use between TWO and FIVE words.\n\nOriginal: "Daniel only ever thinks about what he wants and never shares with others."\nKey Word: SELFISH\nTransformed: "Daniel is _______________________ with others."',
+            hint: 'Use a form of "to be" + adverb/adjective + verb-ing or infinitive (e.g., "too selfish to share" or "very selfish and never shares").',
+            answers: ['too selfish to share', 'so selfish he never shares', 'very selfish and never shares'],
+            placeholder: 'Write 2–5 words...',
+            explanation: '"too selfish to share" is a classic B1 structure (too + adjective + to-infinitive) expressing excess and consequence.',
+            mistake: 'Omitting "to" before the infinitive (*too selfish share).'
+          }
+        ]
+      },
+      {
+        id: 2,
+        icon: '🏰',
+        name: 'Writing Kingdom',
+        level: 'CEFR B1 · Cohesion & Writing Part 1/2',
+        topic: 'Descriptive Paragraph Structure & B1 Linkers',
+        shortDesc: 'Master Topic/Conclusion architecture, PET Open Cloze linkers, punctuation errors & 100-word writing.',
+        badgeId: 'writing_architect',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🏰 B1 Descriptive Paragraph & Linker Mechanics</h4>
+          <p><strong>1. Topic Sentence:</strong> Topic + Controlling Idea (no minor examples yet).<br>
+          <strong>2. Supporting Details:</strong> Sensory adjectives + linkers.<br>
+          <strong>3. Conclusion Sentence:</strong> Synthesizes main impression (<em>Overall, / All in all,</em>).</p>
+          <p class="mt-1"><strong class="text-cyan-300">Linker Punctuation Rules:</strong><br>
+          • <em>Addition:</em> <strong>In addition, / Moreover, / Additionally,</strong> + Clause | <em>also</em> (mid-position).<br>
+          • <em>Contrast:</em> Clause <strong>, but</strong> Clause | Sentence. <strong>However, / In contrast,</strong> Clause.<br>
+          • <em>Sequence:</em> <strong>First, / Second, / Next, / Then / Finally,</strong><br>
+          • <em>Exemplification:</em> <strong>For instance, / For example,</strong> + Clause | Noun <strong>, such as</strong> + Nouns.</p>
+        `,
+        challenges: [
+          {
+            type: 'order',
+            title: 'Challenge 1 · B1 Paragraph Architecture Puzzle',
+            prompt: 'Order these 4 sentences into a cohesive B1 descriptive paragraph (1 = Topic Sentence, 4 = Conclusion):',
+            hint: 'Follow: Controlling idea → First supporting point → Addition linker → Concluding summary.',
+            sentences: [
+              'Monserrate is one of Bogotá\'s most breathtaking landmarks because it blends natural beauty with rich history.',
+              'First, visitors can ride the cable car up the steep green mountain while admiring panoramic views of the entire city.',
+              'Moreover, the peaceful stone pathways and traditional food stalls at the summit create an unforgettable atmosphere.',
+              'Overall, this iconic mountain sanctuary offers an inspiring escape from the busy urban streets below.'
+            ],
+            explanation: 'Cohesive B1 paragraphs move from a clear Topic Sentence to ordered supporting points ("First,", "Moreover,") and close with "Overall,".',
+            mistake: 'Placing "Moreover," before introducing the first supporting detail.'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 2 · Identifying an Effective Topic Sentence',
+            prompt: 'A student is writing a descriptive paragraph about their grandmother\'s antique pocket watch. Which sentence is the strongest B1 Topic Sentence?',
+            hint: 'A topic sentence must introduce BOTH the object and why it is significant, without jumping into specific details.',
+            options: [
+              'A. In addition, its golden chain still shines brightly in the sunlight.',
+              'B. My grandmother\'s antique pocket watch is my most treasured possession because it symbolizes our family\'s resilience.',
+              'C. For example, the Roman numerals on the face were engraved in 1924.',
+              'D. All in all, I keep it safely inside a velvet box on my desk.'
+            ],
+            answer: 1,
+            explanation: 'Option B states the subject ("antique pocket watch") and the controlling idea ("most treasured possession because it symbolizes...").',
+            mistake: 'Choosing a supporting detail ("For example,") or conclusion ("All in all,") as the opening sentence.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (B1 Linkers)',
+            prompt: 'Complete the gap with ONE word to form a valid B1 contrast linker:\n"The downtown museum is packed with noisy tour groups on weekends. In _______, the historic library next door remains completely tranquil."',
+            hint: 'Two-word contrast phrase starting with "In ..." followed by a comma.',
+            answers: ['contrast'],
+            placeholder: 'Type 1 word...',
+            explanation: '"In contrast," introduces a sharp difference between two subjects at the beginning of a sentence.',
+            mistake: 'Writing *"In the contrast" or *"On contrast"—the fixed B1 expression is "In contrast,".'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · B1 Linker Punctuation & Grammar Detective',
+            prompt: 'Identify the ONLY sentence that uses B1 linkers with 100% accurate grammar and punctuation:',
+            hint: 'Check comma placement after "However," and before "such as".',
+            options: [
+              'A. The hiking trail was steep and muddy, however, we reached the waterfall before noon.',
+              'B. The hiking trail was steep and muddy; however, we reached the waterfall before noon.',
+              'C. We packed essential gear, such as, waterproof jackets and energy bars.',
+              'D. Moreover we spotted several rare hummingbirds along the ridge.'
+            ],
+            answer: 1,
+            explanation: 'Conjunctive adverbs like "however" require a period or semicolon before them and a comma after them ("; however,").',
+            mistake: 'Option A is a classic B1 comma splice (*, however,); Option C puts an extra comma after "such as".'
+          },
+          {
+            type: 'writing',
+            title: 'Challenge 5 · B1 100-Word Descriptive Writing Challenge',
+            prompt: 'Write a cohesive B1 descriptive paragraph (90–130 words) on:\n"Describe yourself, your personality and an important personal belonging."\nInclude a Topic Sentence, sensory details, at least 3 B1 linkers (e.g., In addition, However, For instance, Overall), and a Conclusion Sentence.',
+            hint: 'Use precise B1 personality adjectives (caring, reliable, outgoing) and punctuate your linkers accurately.',
+            minWords: 80,
+            targetLabel: '90–130 words',
+            checklist: [
+              'Clear Topic Sentence with subject + controlling idea',
+              'At least 3 B1 personality adjectives + sensory imagery',
+              'At least 3 accurately punctuated linkers (addition, contrast, example)',
+              'Concluding sentence starting with Overall / All in all'
+            ],
+            rubricCriteria: ['Organization & Cohesion', 'Supporting Details', 'B1 Linker Accuracy', 'Lexical Range', 'Grammatical Control']
+          }
+        ]
+      },
+      {
+        id: 3,
+        icon: '🏙️',
+        name: 'Present Tense City',
+        level: 'CEFR B1 · Present Aspect & Stative Verbs',
+        topic: 'Present Simple vs. Present Continuous',
+        shortDesc: 'Master stative vs. dynamic verbs, timetables vs. arrangements, frequency syntax & PET transformations.',
+        badgeId: 'grammar_detective',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🏙️ B1 Present Simple vs. Present Continuous Nuances</h4>
+          <p><strong class="text-cyan-300">Present Simple:</strong> Permanent states, habits, general truths, fixed timetables (<em>The flight departs at 6:00</em>).<br>
+          <strong>Frequency Adverbs:</strong> <em>always, usually, often, sometimes, seldom, rarely, never</em> → <strong>after</strong> <em>to be</em> (<em>is rarely</em>), <strong>before</strong> main verbs (<em>rarely arrives</em>).</p>
+          <p><strong class="text-purple-300">Present Continuous:</strong> Actions in progress, temporary situations (<em>I'm staying with my aunt this month</em>), confirmed short-term arrangements (<em>We're meeting at 4 p.m.</em>).</p>
+          <p class="text-amber-300 text-xs mt-1"><strong>B1 Stative vs. Dynamic Verbs:</strong> <em>think</em> (opinion = Simple / mental process = Continuous); <em>have</em> (possession = Simple / experience = Continuous); <em>know, belong, prefer, seem</em> = ALWAYS Simple.</p>
+        `,
+        challenges: [
+          {
+            type: 'mcq',
+            title: 'Challenge 1 · PET Part 5 Contextual Aspect Cloze',
+            prompt: 'Choose the option that accurately completes both gaps:\n"Normally, our robotics club _______ in the main lab, but we _______ in the library this week because technicians are upgrading the computers."',
+            hint: 'Contrast a permanent routine ("Normally") with a temporary situation ("this week").',
+            options: [
+              'A. is meeting / meet',
+              'B. meets / are meeting',
+              'C. meet / are meeting',
+              'D. meets / meet'
+            ],
+            answer: 1,
+            explanation: '"Normally... meets" expresses a regular habit (Present Simple), while "are meeting... this week" expresses a temporary arrangement (Present Continuous).',
+            mistake: 'Using Present Simple for temporary situations marked by "this week" or "at the moment".'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 2 · B1 Frequency Adverb & Inversion Syntax',
+            prompt: 'Which sentence demonstrates accurate B1 word order with negative/semi-negative frequency adverbs?',
+            hint: 'Adverbs like "seldom" and "rarely" go AFTER "to be" and BEFORE main verbs.',
+            options: [
+              'A. Mateo is seldom unprepared for his English presentations.',
+              'B. Mateo seldom is unprepared for his English presentations.',
+              'C. Mateo doesn\'t rarely forget his workbook.',
+              'D. Mateo prepares seldom his notes in advance.'
+            ],
+            answer: 0,
+            explanation: '"Seldom" is placed directly after the copular verb "is" ("is seldom unprepared"). Option C creates a double negative (*doesn\'t rarely).',
+            mistake: 'Never combine "doesn\'t/don\'t" with negative-meaning adverbs like "seldom", "rarely", or "never".'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (Stative vs. Dynamic)',
+            prompt: 'Complete the gap with ONE word (auxiliary or main verb form):\n"Why _______ you smelling that carton of milk? Do you think it has gone bad?"',
+            hint: '"Smell" here is a deliberate physical action happening right now, so use the Present Continuous auxiliary for "you".',
+            answers: ['are'],
+            placeholder: 'Type 1 word...',
+            explanation: 'When "smell" describes a voluntary action in progress, it takes Present Continuous ("Why are you smelling...").',
+            mistake: 'Writing *"do" instead of "are" before an -ing verb.'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · B1 Error Correction (Stative Verbs)',
+            prompt: 'Spot the grammatical error and select the accurate B1 correction:\n"This antique telescope is belonging to my grandfather, who bought it in 1978."',
+            hint: '"Belong" expresses ownership/possession—a pure stative verb.',
+            options: [
+              'A. This antique telescope belongs to my grandfather, who bought it in 1978.',
+              'B. This antique telescope belong to my grandfather, who bought it in 1978.',
+              'C. This antique telescope is belong to my grandfather, who bought it in 1978.',
+              'D. This antique telescope belonging to my grandfather, who bought it in 1978.'
+            ],
+            answer: 0,
+            explanation: 'Verbs of possession ("belong", "own", "possess") cannot be used in continuous forms; singular "telescope" takes "belongs".',
+            mistake: 'Using Present Continuous (*is belonging) with state verbs of possession.'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 5 · Cambridge PET Key Word Transformation',
+            prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "We have arranged to meet the tour guide outside the museum at 9:00 tomorrow."\nKey Word: MEETING\nTransformed: "We _______________________ outside the museum at 9:00 tomorrow."',
+            hint: 'Use Present Continuous for a fixed personal arrangement.',
+            answers: ['are meeting the tour guide', "'re meeting the tour guide"],
+            placeholder: 'Write 2–5 words...',
+            explanation: 'Present Continuous ("are meeting the tour guide") replaces "have arranged to meet" for confirmed future arrangements.',
+            mistake: 'Forgetting the auxiliary "are" or omitting the object "the tour guide".'
+          }
+        ]
+      },
+      {
+        id: 4,
+        icon: '🏯',
+        name: 'Past Time Castle',
+        level: 'CEFR B1 · Narrative Tenses & Past Habits',
+        topic: 'Past Continuous, Simple Past, Used to & Would',
+        shortDesc: 'Master interrupted background actions, simultaneous events, and used to vs. would transformations.',
+        badgeId: 'grammar_detective',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🏯 B1 Narrative Past & Past Habit Distinctions</h4>
+          <p><strong>Past Continuous vs. Simple Past:</strong><br>
+          • Interrupted action: <em>We were hiking along the ridge <strong>when</strong> thick fog rolled in.</em><br>
+          • Parallel actions: <em><strong>While</strong> I was sketching the castle, my sister was taking photos.</em><br>
+          • Annoying repeated past habit: <em>He <strong>was always interrupting</strong> our rehearsals!</em></p>
+          <p><strong>Used to vs. Would (Crucial B1 Exam Distinction):</strong><br>
+          • <strong>Used to + base verb:</strong> Repeated past actions AND past states (<em>live, be, have, believe</em>).<br>
+          • <strong>Would + base verb:</strong> Repeated past actions ONLY—<strong>NEVER</strong> with stative verbs!</p>
+        `,
+        challenges: [
+          {
+            type: 'mcq',
+            title: 'Challenge 1 · PET Part 5 Narrative Tense Cloze',
+            prompt: 'Select the accurate verb forms:\n"While the archaeologist _______ the dust off the stone tablet, she suddenly _______ a faint inscription underneath."',
+            hint: 'Ongoing background action ("While...") vs. sudden discovery ("suddenly...").',
+            options: [
+              'A. brushed / was noticing',
+              'B. was brushing / noticed',
+              'C. was brushing / was noticing',
+              'D. brushed / noticed'
+            ],
+            answer: 1,
+            explanation: '"was brushing" (Past Continuous) sets the ongoing scene interrupted by "noticed" (Simple Past).',
+            mistake: 'Using Past Continuous for punctual perception verbs like "notice" when an interruption occurs.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 2 · PET Part 6 Open Cloze (Conjunctions)',
+            prompt: 'Fill in the blank with ONE exact conjunction:\n"The audience were applauding enthusiastically _______ the stage curtain unexpectedly jammed halfway down."',
+            hint: 'This 4-letter conjunction introduces a sudden Simple Past interruption.',
+            answers: ['when'],
+            placeholder: 'Type 1 word...',
+            explanation: '"When" introduces the shorter Simple Past event ("jammed") that interrupted the ongoing Past Continuous action ("were applauding").',
+            mistake: 'Using "while" before a single instantaneous interruption.'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 3 · B1 Grammar Analysis (Used to vs. Would)',
+            prompt: 'Which sentence is grammatically INCORRECT at B1 level because "would" cannot express a past state?',
+            hint: 'Identify which verb describes a permanent condition/state rather than a repeated activity.',
+            options: [
+              'A. During summer holidays, we would cycle down to the river every morning.',
+              'B. My grandfather would always tell us legends around the fireplace.',
+              'C. Our family would own a small wooden cabin near Lake Tota.',
+              'D. Whenever it rained, we would play board games for hours.'
+            ],
+            answer: 2,
+            explanation: '"Own" is a stative verb of possession, so English requires "used to own" (or "owned"), NEVER *"would own".',
+            mistake: 'Using "would" with stative verbs such as "be", "have", "own", "live", or "know".'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 4 · Cambridge PET Key Word Transformation',
+            prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "In primary school, Lucas didn\'t enjoy reading mystery novels, but now he loves them."\nKey Word: USE\nTransformed: "In primary school, Lucas _______________________ reading mystery novels, but now he loves them."',
+            hint: 'Notice the negative auxiliary "didn\'t" requires the base form "use to" (without -d)!',
+            answers: ["didn't use to enjoy", 'did not use to enjoy', "didn't use to like"],
+            placeholder: 'Write 2–5 words...',
+            explanation: 'In negative Simple Past ("didn\'t"), the auxiliary carries the past tense, so we write "didn\'t use to enjoy".',
+            mistake: 'Writing *"didn\'t used to enjoy" with a -d after "didn\'t".'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 5 · Past Time Castle Boss Battle',
+            prompt: 'Choose the sentence that accurately conveys an annoying repeated past habit:',
+            hint: 'Past Continuous + "always" expresses irritation about a repeated past action.',
+            options: [
+              'A. When we shared a locker, my classmate was always forgetting his key!',
+              'B. When we shared a locker, my classmate would be always forgetting his key!',
+              'C. When we shared a locker, my classmate used to always forgetting his key!',
+              'D. When we shared a locker, my classmate always was forget his key!'
+            ],
+            answer: 0,
+            explanation: '"was always forgetting" uses Past Continuous + "always" to express an irritating repeated habit in the past.',
+            mistake: 'Mixing *"would be + -ing" or *"used to + -ing".'
+          }
+        ]
+      },
+      {
+        id: 5,
+        icon: '🌲',
+        name: 'Storytelling Forest',
+        level: 'CEFR B1 · Narrative Cohesion & Writing Part 2',
+        topic: 'Narrative Structure, Sequence Connectors & Past Tenses',
+        shortDesc: 'Craft compelling B1 stories with Exposition, Rising Action, Resolution, sequence linkers & 120–150 word task.',
+        badgeId: 'story_champion',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🌲 B1 PET Writing Part 2 – Story Architecture</h4>
+          <p><strong>1. TITLE:</strong> Intriguing & concise.<br>
+          <strong>2. EXPOSITION:</strong> Sets the scene (who, where, when, initial mood/situation).<br>
+          <strong>3. RISING ACTION:</strong> Turning point + dialogue + Past Continuous & Simple Past.<br>
+          <strong>4. RESOLUTION:</strong> Solves the conflict and reflects on the outcome.</p>
+          <p class="text-cyan-300 text-xs mt-1"><strong>B1 Sequence Connectors:</strong> <em>One day, At first, Suddenly, A few minutes later, Meanwhile, Eventually, In the end.</em></p>
+        `,
+        challenges: [
+          {
+            type: 'order',
+            title: 'Challenge 1 · B1 Narrative Arc Sequencing',
+            prompt: 'Arrange these 4 narrative stages from Title/Exposition to Resolution:',
+            hint: 'Follow: Title → Background scene (Past Continuous) → Sudden inciting incident → Final resolution.',
+            sentences: [
+              'Title: The Signal from the Old Lighthouse',
+              'One misty evening in October, Clara and her brother were walking along the rocky pier after dinner.',
+              'Suddenly, a rhythmic beam of green light flashed three times from the abandoned lighthouse tower.',
+              'In the end, their discovery helped coastguards rescue a fishing boat whose radio had failed in the fog.'
+            ],
+            explanation: 'A cohesive B1 story opens with a Title, establishes setting/time in Past Continuous, introduces a dramatic shift with "Suddenly,", and resolves the plot with "In the end,".',
+            mistake: 'Revealing the final rescue before introducing the inciting incident.'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 2 · Analyzing Narrative Exposition',
+            prompt: 'Why is the opening sentence "One misty evening in October, Clara and her brother were walking along the rocky pier after dinner" an effective B1 Exposition?',
+            hint: 'Check what narrative elements are packed into this single opening sentence.',
+            options: [
+              'A. It establishes time, weather atmosphere, characters, setting, and ongoing action immediately.',
+              'B. It explains the moral lesson of the story before anything happens.',
+              'C. It uses future tenses to predict the ending.',
+              'D. It lists all the dialogue that will occur later.'
+            ],
+            answer: 0,
+            explanation: 'Strong B1 expositions anchor the reader immediately by combining time ("One misty evening in October"), characters, place ("rocky pier"), and Past Continuous background action.',
+            mistake: 'Starting a B1 story with a dry summary instead of atmospheric setting and action.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (Narrative Cohesion)',
+            prompt: 'Complete the gap with ONE sequence connector that means "at the exact same time":\n"Elena was frantically searching the classroom for her lost USB drive. _______, her lab partner was checking the lost-and-found office downstairs."',
+            hint: 'Starts with "M" and links two simultaneous past actions.',
+            answers: ['meanwhile'],
+            placeholder: 'Type 1 word...',
+            explanation: '"Meanwhile" connects two simultaneous actions occurring in different locations.',
+            mistake: 'Using *"After that" when both actions were happening simultaneously.'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · PET Part 5 Narrative Cloze',
+            prompt: 'Choose the best option to complete the climax:\n"At first, we thought the footsteps outside our tent belonged to a park ranger; _______, when we unzipped the flap, we came face to face with a curious Andean bear!"',
+            hint: 'Contrast initial expectation ("At first") with an unexpected turn of events.',
+            options: [
+              'A. finally',
+              'B. however',
+              'C. for instance',
+              'D. in addition'
+            ],
+            answer: 1,
+            explanation: '"; however," creates a sharp contrast between what the characters assumed at first and what actually happened.',
+            mistake: 'Using "finally" for an unexpected contrast in the middle of the story.'
+          },
+          {
+            type: 'writing',
+            title: 'Challenge 5 · Cambridge B1 PET Story Creator (120–150 Words)',
+            prompt: 'Write an engaging B1 story (120–150 words) that includes the exact sentence:\n"While I was walking home, I noticed something strange..."\nInclude a Title, Exposition, Rising Action, Resolution, both Past Continuous and Simple Past, and at least 3 sequence connectors.',
+            hint: 'Use connectors like At first, Suddenly, Meanwhile, A few minutes later, and In the end.',
+            minWords: 100,
+            targetLabel: '120–150 words',
+            checklist: [
+              'Attention-grabbing Title at the top',
+              'Includes the exact prompt sentence with Past Continuous + Simple Past',
+              'Clear Exposition, Rising Action & satisfying Resolution',
+              'At least 3 varied sequence connectors (Suddenly, Meanwhile, In the end)'
+            ],
+            rubricCriteria: ['Narrative Structure', 'Past Tenses Control', 'Sequence Connectors', 'Descriptive Vocabulary', 'Communicative Achievement']
+          }
+        ]
+      },
+      {
+        id: 6,
+        icon: '🧪',
+        name: 'Gerund & Collocation Lab',
+        level: 'CEFR B1 · Use of English Part 4, 5 & 6',
+        topic: 'Preposition + V-ing & B1 Collocations',
+        shortDesc: 'Master Preposition + Gerund rules, collocation contrasts, Open Cloze & Cambridge PET Transformations.',
+        badgeId: 'gerund_specialist',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🧪 B1 Gerunds & Fixed Collocation Patterns</h4>
+          <p><strong>Preposition + V-ing Rule:</strong> Every preposition (<em>by, before, after, without, instead of, in, at, of, for</em>) is followed by a <strong>gerund (-ing)</strong>.<br>
+          <em>Examples: by turning left, before leaving, after travelling, without telling anyone, instead of complaining.</em></p>
+          <p class="mt-1"><strong class="text-cyan-300">Essential B1 Collocation Contrasts:</strong><br>
+          • <strong>have no intention of + V-ing</strong>  ↔  <strong>not intend to + base verb</strong><br>
+          • <strong>be good / bad at + V-ing</strong><br>
+          • <strong>have a (good) chance of + V-ing</strong><br>
+          • <strong>advantages / disadvantages of + V-ing</strong></p>
+        `,
+        challenges: [
+          {
+            type: 'mcq',
+            title: 'Challenge 1 · PET Part 5 Collocation Cloze',
+            prompt: 'Select the grammatically accurate completion:\n"Despite _______ for only three weeks, the Grade 7 choir performed flawlessly at the regional festival."',
+            hint: '"Despite" functions as a preposition—what verb form follows prepositions?',
+            options: [
+              'A. practise',
+              'B. to practise',
+              'C. practising',
+              'D. practised'
+            ],
+            answer: 2,
+            explanation: '"Despite" is a preposition and must be followed by a noun phrase or gerund ("practising").',
+            mistake: 'Using an infinitive (*despite to practise) or a finite verb after "despite".'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 2 · PET Part 6 Open Cloze (Preposition + V-ing)',
+            prompt: 'Complete the gap with ONE exact preposition:\n"We decided to take the scenic mountain road _______ of driving through the crowded city tunnel."',
+            hint: 'Multi-word preposition meaning "as an alternative to" (_______ of + V-ing).',
+            answers: ['instead'],
+            placeholder: 'Type 1 word...',
+            explanation: '"Instead of + V-ing" expresses choosing one alternative over another.',
+            mistake: 'Writing *"rather" (which takes "than", not "of").'
+          },
+          {
+            type: 'match',
+            title: 'Challenge 3 · B1 Collocation & Structure Matrix',
+            prompt: 'Match each B1 collocation stem with its exact grammatical structure:',
+            hint: 'Distinguish "intend + to-infinitive" from prepositional phrases ending in "of" or "at".',
+            pairs: [
+              { left: '1. She has no intention of...', right: 'entering the robotics competition. (of + V-ing)' },
+              { left: '2. She doesn\'t intend to...', right: 'enter the robotics competition. (intend to + V)' },
+              { left: '3. One major disadvantage of...', right: 'commuting by car is rush-hour traffic. (of + V-ing)' },
+              { left: '4. Our school has a strong chance of...', right: 'winning the national debate trophy. (of + V-ing)' }
+            ],
+            explanation: 'Verb "intend" takes "to + base verb", whereas noun/adjective collocations ending in prepositions ("intention of", "disadvantage of", "chance of") require V-ing.',
+            mistake: 'Confusing "intend to" with "intention of".'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 4 · Cambridge PET Key Word Transformation #1',
+            prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "I don\'t intend to apply for the summer exchange programme."\nKey Word: INTENTION\nTransformed: "I _______________________ for the summer exchange programme."',
+            hint: 'Use "have no intention of" + gerund.',
+            answers: ['have no intention of applying', "'ve no intention of applying"],
+            placeholder: 'Write 2–5 words...',
+            explanation: '"I don\'t intend to apply" transforms directly into "I have no intention of applying".',
+            mistake: 'Writing *"intention to apply" instead of "intention of applying".'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 5 · Cambridge PET Key Word Transformation #2',
+            prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "Helen has a really good memory for faces and names."\nKey Word: AT\nTransformed: "Helen is really _______________________ faces and names."',
+            hint: 'Use "good at" + gerund of "remember".',
+            answers: ['good at remembering'],
+            placeholder: 'Write 2–5 words...',
+            explanation: '"good at remembering" expresses strong ability using the preposition "at" + V-ing.',
+            mistake: 'Using *"good in remembering" or *"good at to remember".'
+          }
+        ]
+      },
+      {
+        id: 7,
+        icon: '🔎',
+        name: 'Reference Detective HQ',
+        level: 'CEFR B1/B1+ · IELTS & PET Reading Cohesion',
+        topic: 'Reference & Cohesion (Anaphoric, Cataphoric & Substitution)',
+        shortDesc: 'MISSING TEXT MYSTERY – SPOTTING THE FINGERPRINTS in IELTS-style reading passages.',
+        badgeId: 'reading_expert',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🔎 B1 Reading Cohesion & Reference Tracking</h4>
+          <p><strong>1. Anaphoric Reference (Points Backward ←):</strong> Refers to an earlier noun or whole clause.<br>
+          <em>"Scientists discovered a new reef. <strong>They</strong> mapped <strong>it</strong> using sonar."</em> (<em>They → Scientists; it → a new reef</em>).</p>
+          <p><strong>2. Cataphoric Reference (Points Forward →):</strong> Pronoun appears BEFORE its referent.<br>
+          <em>"Before <strong>she</strong> published her novel, <strong>Isabel</strong> spent five years researching."</em> (<em>she → Isabel</em>).</p>
+          <p><strong>3. Demonstratives & Substitution:</strong><br>
+          • <em>this / that / these / those</em> (often summarize an entire previous idea: <em>"This breakthrough..."</em>)<br>
+          • <em>one / ones</em> (replaces a countable noun to avoid repetition: <em>"a green one"</em>).</p>
+        `,
+        challenges: [
+          {
+            type: 'mcq',
+            title: 'Challenge 1 · IELTS Reference Tracking (Whole-Idea Referent)',
+            prompt: 'Read the passage:\n"Over the past decade, several coastal cities have planted mangrove forests along their shorelines to absorb storm waves. <strong>This strategy</strong> has not only reduced flood damage but also created nurseries for marine wildlife."\nWhat does "This strategy" refer to?',
+            hint: 'Demonstrative + summary noun often encapsulates an entire action described in the previous sentence.',
+            options: [
+              'A. Marine wildlife nurseries',
+              'B. Planting mangrove forests along shorelines to absorb storm waves',
+              'C. Storm waves and flood damage',
+              'D. Coastal cities over the past decade'
+            ],
+            answer: 1,
+            explanation: '"This strategy" refers anaphorically to the entire action of planting mangrove forests along shorelines to absorb storm waves.',
+            mistake: 'Picking a single noun ("coastal cities") instead of the complete action.'
+          },
+          {
+            type: 'classify',
+            title: 'Challenge 2 · Anaphoric vs. Cataphoric Fingerprints',
+            prompt: 'Classify whether each bold reference points BACKWARD (Anaphoric) or FORWARD (Cataphoric):',
+            hint: 'Check whether the named person/thing appears BEFORE or AFTER the pronoun.',
+            items: [
+              { word: '"Although IT looked fragile, the bamboo bridge supported the entire expedition."', cat: 'Cataphoric' },
+              { word: '"The bamboo bridge looked fragile, yet IT supported the entire expedition."', cat: 'Anaphoric' },
+              { word: '"When THEY finally reached the summit, the climbers unfurled their flag."', cat: 'Cataphoric' },
+              { word: '"The climbers reached the summit and unfurled THEIR flag."', cat: 'Anaphoric' }
+            ],
+            categories: ['Anaphoric', 'Cataphoric'],
+            explanation: 'In subordinate clauses placed first ("Although it...", "When they..."), pronouns point forward (Cataphoric) to the main-clause subject.',
+            mistake: 'Assuming pronouns in the first clause are errors rather than intentional cataphoric cohesion.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (Nominal Substitution)',
+            prompt: 'Complete the gap with ONE substitution word to avoid repeating the noun:\n"I tried on three waterproof jackets in the outdoor shop, and I finally bought the lightweight blue _______ because it packed easily into my backpack."',
+            hint: '3-letter substitution pronoun replacing a singular countable noun ("jacket").',
+            answers: ['one'],
+            placeholder: 'Type 1 word...',
+            explanation: '"One" substitutes the singular countable noun "jacket" after an adjective ("lightweight blue one").',
+            mistake: 'Writing *"it" after adjectives (*the lightweight blue it is ungrammatical).'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · Missing Text Mystery (Case Table Verification)',
+            prompt: 'Examine the text:\n"Solar panels on school roofs generate clean electricity, and <strong>these installations</strong> lower monthly energy bills while teaching students about sustainability."\nIn the detective log [ Reference | Referent | Category ], which entry is accurate?',
+            hint: 'Identify the exact plural noun phrase and grammatical category.',
+            options: [
+              'A. these installations | monthly energy bills | Substitution',
+              'B. these installations | solar panels on school roofs | Demonstrative + Summary Noun',
+              'C. these installations | students | Personal Pronoun',
+              'D. these installations | sustainability | Cataphoric Reference'
+            ],
+            answer: 1,
+            explanation: '"these installations" uses the plural demonstrative "these" + summary noun to refer back to "solar panels on school roofs".',
+            mistake: 'Confusing Demonstratives ("this/that/these/those") with Substitution ("one/ones").'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 5 · IELTS Foundation Reading Comprehension',
+            prompt: 'Read carefully:\n"Unlike conventional paper textbooks, which cannot be updated once printed, digital learning platforms allow educators to revise exercises immediately. Nevertheless, researchers warn that <strong>those</strong> who rely exclusively on screens without taking handwritten notes may retain less information."\nIn this passage, what does "those" refer to?',
+            hint: 'Look at the relative clause "who rely exclusively on screens...".',
+            options: [
+              'A. Conventional paper textbooks',
+              'B. Digital learning platforms',
+              'C. Students or learners who rely exclusively on screens',
+              'D. Educational researchers'
+            ],
+            answer: 2,
+            explanation: '"those who rely..." is a formal B1/B1+ demonstrative pronoun referring to people/learners who depend solely on screens.',
+            mistake: 'Linking "those" to inanimate objects ("textbooks" or "platforms") when "who" clearly marks human referents.'
+          }
+        ]
+      },
+      {
+        id: 8,
+        icon: '🚀',
+        name: 'Future World',
+        level: 'CEFR B1 · Future Aspect & Modality',
+        topic: 'Four Future Forms (Will, Present Simple, Present Continuous, Be Going To)',
+        shortDesc: 'Master predictions, fixed timetables, personal arrangements, intentions & PET transformations.',
+        badgeId: 'future_planner',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🚀 The Four B1 Future Forms – Decision Matrix</h4>
+          <p><strong>1. WILL + base verb:</strong> Predictions based on personal opinion/belief (<em>I think / I'm sure / probably</em>) & spontaneous decisions made at the moment of speaking.<br>
+          <strong>2. PRESENT SIMPLE:</strong> Fixed public timetables, school schedules & itineraries (<em>The ferry leaves at 07:30</em>).<br>
+          <strong>3. PRESENT CONTINUOUS:</strong> Confirmed short-term personal arrangements with a set time/place (<em>We're meeting the coach at 4 p.m.</em>).<br>
+          <strong>4. BE GOING TO + base verb:</strong> Prior plans/intentions (<em>I'm going to study robotics</em>) & predictions based on visible present evidence (<em>Look at those dark clouds—it's going to pour!</em>).</p>
+        `,
+        challenges: [
+          {
+            type: 'match',
+            title: 'Challenge 1 · B1 Future Function Matrix',
+            prompt: 'Match each B1 sentence with its exact communicative function:',
+            hint: 'Separate timetable, opinion prediction, personal arrangement, and visible evidence.',
+            pairs: [
+              { left: '1. Look at the traffic jam—we\'re going to miss the opening speech!', right: 'Be going to (Prediction from present evidence)' },
+              { left: '2. Our flight to Cartagena departs at 6:20 a.m. sharp.', right: 'Present Simple (Fixed transport timetable)' },
+              { left: '3. I\'m having lunch with my science partner tomorrow at 1:00.', right: 'Present Continuous (Confirmed personal arrangement)' },
+              { left: '4. In my opinion, renewable energy will power most homes by 2040.', right: 'Will (Prediction based on personal belief)' }
+            ],
+            explanation: 'B1 speakers choose future forms based on evidence, schedules, social arrangements, or personal opinion.',
+            mistake: 'Using "will" when clear visible evidence ("Look at the traffic jam") calls for "be going to".'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 2 · PET Part 5 Contextual Future Cloze',
+            prompt: 'Choose the best option to complete the dialogue:\n"— Oh no, I forgot to print the handout for our presentation!\n— Don\'t worry, I _______ a copy for you on the library printer right now."',
+            hint: 'This is a spontaneous offer/decision made at the exact moment of speaking.',
+            options: [
+              'A. am going to print',
+              'B. am printing',
+              'C. will print',
+              'D. print'
+            ],
+            answer: 2,
+            explanation: 'Spontaneous offers and instant decisions made at the moment of speaking require "will" ("I\'ll print / I will print").',
+            mistake: 'Using "be going to" for an unplanned, immediate reaction.'
+          },
+          {
+            type: 'opencloze',
+            title: 'Challenge 3 · PET Part 6 Open Cloze (Intention Structure)',
+            prompt: 'Complete the gap with ONE word:\n"After graduating from Colegio San Tarsicio, Sofía is _______ to apply for an environmental engineering scholarship."',
+            hint: 'Part of the 3-word future intention structure: is _______ to + base verb.',
+            answers: ['going'],
+            placeholder: 'Type 1 word...',
+            explanation: '"is going to apply" expresses a premeditated long-term intention.',
+            mistake: 'Writing *"planning" (which requires "on + V-ing" or "to", though "going" is the core B1 future marker here).'
+          },
+          {
+            type: 'mcq',
+            title: 'Challenge 4 · B1 Future Error Detection',
+            prompt: 'Identify the sentence that is 100% grammatically accurate in B1 English:',
+            hint: 'Check subject-verb agreement, timetable rules, and modal syntax.',
+            options: [
+              'A. According to the festival programme, the orchestra will performs at 8:00 p.m.',
+              'B. According to the festival programme, the orchestra performs at 8:00 p.m.',
+              'C. According to the festival programme, the orchestra going to perform at 8:00 p.m.',
+              'D. According to the festival programme, the orchestra is perform at 8:00 p.m.'
+            ],
+            answer: 1,
+            explanation: 'Official event programmes and schedules use Present Simple ("performs").',
+            mistake: 'Combining modal "will" with third-person -s (*will performs) or omitting "is" before "going to".'
+          },
+          {
+            type: 'transform',
+            title: 'Challenge 5 · Cambridge PET Key Word Transformation',
+            prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "I intend to finish my B1 reading portfolio before Friday."\nKey Word: GOING\nTransformed: "I _______________________ my B1 reading portfolio before Friday."',
+            hint: 'Replace "intend to finish" with "am going to finish".',
+            answers: ['am going to finish', "'m going to finish"],
+            placeholder: 'Write 2–5 words...',
+            explanation: '"am going to finish" is the exact B1 equivalent of "intend to finish" for a personal plan.',
+            mistake: 'Omitting "am" or "to" (*going finish).'
+          }
+        ]
+      },
+      {
+        id: 9,
+        icon: '🏟️',
+        name: 'The Ultimate B1 Arena',
+        level: 'CEFR B1 · Final Championship Exam (25 Questions + Writing)',
+        topic: 'Integrated B1 Preliminary (PET) & IELTS Foundation Mastery Exam',
+        shortDesc: 'Conquer 25 authentic B1 exam challenges (PET Part 5, Part 6 Open Cloze, Key Word Transformations & IELTS Reading) + Writing!',
+        badgeId: 'b1_legend',
+        referenceHTML: `
+          <h4 class="font-bold text-yellow-300 mb-1">🏟️ The Ultimate B1 Arena – Official Exam Blueprint</h4>
+          <p><strong>Round 1 (Q1–Q5):</strong> Lexical Precision & Personality (PET Part 5 & Open Cloze)<br>
+          <strong>Round 2 (Q6–Q10):</strong> Tense & Aspect Control (Present, Past, Used to/Would & 4 Futures)<br>
+          <strong>Round 3 (Q11–Q15):</strong> Cambridge PET Key Word Transformations (2–5 Words)<br>
+          <strong>Round 4 (Q16–Q20):</strong> IELTS & PET Reading Cohesion (Anaphoric, Cataphoric & Substitution)<br>
+          <strong>Round 5 (Q21–Q25 + Writing):</strong> Linker Punctuation, Narrative Structure & Final B1 Synthesis</p>
+        `,
+        challenges: [
+          /* ROUND 1 – LEXICAL PRECISION & PERSONALITY (Q1–Q5) */
+          { type: 'mcq', title: 'Round 1 · Lexical Precision (Q1/25 · PET Part 5)', prompt: 'Unlike his _______ brother, who avoids large crowds and speaks quietly, Tomás thrives at school assemblies and makes friends effortlessly.', hint: 'Contrast with someone who avoids crowds.', options: ['A. outgoing', 'B. argumentative', 'C. selfish', 'D. shy'], answer: 0, explanation: '"Outgoing" directly contrasts with someone who avoids crowds and speaks quietly.', mistake: 'Selecting "shy", which describes the brother rather than Tomás.' },
+          { type: 'opencloze', title: 'Round 1 · Lexical Precision (Q2/25 · PET Part 6 Open Cloze)', prompt: 'Complete with ONE personality adjective:\n"You can always trust Valeria with confidential information because she is completely _______ and never tells lies."', hint: '6-letter adjective meaning truthful and trustworthy.', answers: ['honest'], placeholder: 'Type 1 word...', explanation: '"Honest" fits "never tells lies" and "trust with confidential information".', mistake: 'Writing "polite" instead of "honest".' },
+          { type: 'mcq', title: 'Round 1 · Lexical Precision (Q3/25 · PET Part 5)', prompt: 'During the charity bake sale, Mateo noticed an elderly visitor struggling with heavy bags and immediately offered to carry them to the gate. Everyone praised how _______ he was.', hint: 'Willing to assist others practically.', options: ['A. talkative', 'B. helpful', 'C. funny', 'D. argumentative'], answer: 1, explanation: '"Helpful" accurately describes offering practical assistance.', mistake: 'Confusing helpful with talkative.' },
+          { type: 'mcq', title: 'Round 1 · Lexical Precision (Q4/25 · Descriptive Imagery)', prompt: 'Which revision transforms the weak sentence "The old library was nice and quiet" into B1 descriptive prose?', hint: 'Look for specific sensory details (sight, smell, sound).', options: [
+            'A. The old library was very nice and really quiet every day.',
+            'B. Towering oak bookshelves, the faint scent of aged paper, and hushed whispers gave the historic library a scholarly calm.',
+            'C. The old library had many books and people were quiet inside.',
+            'D. Nice and quiet, the old library was a good place to study.'
+          ], answer: 1, explanation: 'Option B replaces vague adjectives ("nice") with concrete visual, olfactory, and auditory imagery.', mistake: 'Simply adding "very" or "really" instead of sensory vocabulary.' },
+          { type: 'opencloze', title: 'Round 1 · Lexical Precision (Q5/25 · PET Part 6 Open Cloze)', prompt: 'Complete with ONE negative personality adjective:\n"Refusing to share the art supplies with anyone else at the table was extremely _______ of him."', hint: '7-letter adjective meaning self-centred.', answers: ['selfish'], placeholder: 'Type 1 word...', explanation: '"Selfish" describes refusing to share resources with others.', mistake: 'Writing "angry" instead of "selfish".' },
+
+          /* ROUND 2 – TENSE & ASPECT CONTROL (Q6–Q10) */
+          { type: 'mcq', title: 'Round 2 · Tense & Aspect (Q6/25 · PET Part 5)', prompt: 'Our school eco-club _______ a tree-planting campaign in the local park this Saturday; forty students have already signed up.', hint: 'Confirmed short-term arrangement with participants already registered.', options: ['A. launches', 'B. is launching', 'C. will launching', 'D. launch'], answer: 1, explanation: 'Present Continuous ("is launching") expresses a confirmed near-future arrangement.', mistake: 'Using Present Simple when it is a one-off arranged event rather than a recurring timetable.' },
+          { type: 'mcq', title: 'Round 2 · Tense & Aspect (Q7/25 · Narrative Tenses)', prompt: 'While the rescue team _______ the flooded valley by helicopter, they _______ three hikers waving from a ridge.', hint: 'Ongoing background action vs. completed discovery.', options: ['A. searched / were spotting', 'B. were searching / spotted', 'C. were searching / were spotting', 'D. searched / spotted'], answer: 1, explanation: '"were searching" (Past Continuous) sets the ongoing search interrupted by "spotted" (Simple Past).', mistake: 'Using Past Continuous for both clauses.' },
+          { type: 'mcq', title: 'Round 2 · Tense & Aspect (Q8/25 · Used to vs. Would)', prompt: 'Identify the ONLY sentence where "would" is grammatically impossible:',
+            hint: 'Check which verb expresses a state rather than a repeated activity.',
+            options: [
+              'A. Every Friday evening, my grandmother would bake fresh empanadas.',
+              'B. In winter, we would gather around the stove and read aloud.',
+              'C. Before moving to Bogotá, I would be terrified of thunderstorms.',
+              'D. After school, the neighbours would play football until dusk.'
+            ], answer: 2, explanation: '"Be terrified" is an emotional state, so we must say "used to be terrified", NOT *"would be terrified".', mistake: 'Using "would" with the state verb "be".' },
+          { type: 'opencloze', title: 'Round 2 · Tense & Aspect (Q9/25 · PET Part 6 Open Cloze)', prompt: 'Complete with ONE word:\n"According to the official railway schedule, the morning express train _______ at 06:45 every weekday."', hint: 'Present Simple 3rd-person singular of "leave" or "depart".', answers: ['leaves', 'departs'], placeholder: 'Type 1 word...', explanation: 'Public transport timetables require Present Simple ("leaves" / "departs").', mistake: 'Writing *"leaving" without an auxiliary.' },
+          { type: 'mcq', title: 'Round 2 · Tense & Aspect (Q10/25 · Stative & Frequency Control)', prompt: 'Choose the grammatically accurate sentence:', hint: 'Check frequency adverb position with "to be" and stative verb rules.', options: [
+            'A. Professor Silva is rarely absent, and she understands every student\'s learning style.',
+            'B. Professor Silva rarely is absent, and she is understanding every student\'s learning style.',
+            'C. Professor Silva is absent rarely, and she understand every student\'s learning style.',
+            'D. Professor Silva doesn\'t rarely miss class, and she understands students.'
+          ], answer: 0, explanation: '"is rarely" places the adverb after "to be", and stative verb "understands" is in Present Simple.', mistake: 'Putting "rarely" before "is" or using continuous *"is understanding".' },
+
+          /* ROUND 3 – CAMBRIDGE PET KEY WORD TRANSFORMATIONS (Q11–Q15) */
+          { type: 'transform', title: 'Round 3 · PET Key Word Transformation (Q11/25)', prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "Marcos doesn\'t intend to participate in the chess tournament."\nKey Word: INTENTION\nTransformed: "Marcos _______________________ in the chess tournament."', hint: 'Use "has no intention of" + gerund.', answers: ['has no intention of participating'], placeholder: 'Write 2–5 words...', explanation: '"doesn\'t intend to participate" transforms into "has no intention of participating".', mistake: 'Writing *"have" instead of 3rd-person "has", or *"to participate" instead of "of participating".' },
+          { type: 'transform', title: 'Round 3 · PET Key Word Transformation (Q12/25)', prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "You can improve your vocabulary if you read English articles daily."\nKey Word: BY\nTransformed: "You can improve your vocabulary _______________________ English articles daily."', hint: 'Preposition "by" + gerund.', answers: ['by reading'], placeholder: 'Write 2–5 words...', explanation: '"by reading" uses Preposition + V-ing to express method.', mistake: 'Writing *"by to read" or *"by read".' },
+          { type: 'transform', title: 'Round 3 · PET Key Word Transformation (Q13/25)', prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "There used to be an old cinema on this corner ten years ago."\nKey Word: WOULD\nTransformed: "Ten years ago, we _______________________ movies at the old cinema on this corner."', hint: 'Use "would watch" or "would see" (repeated past action).', answers: ['would watch', 'would see'], placeholder: 'Write 2–5 words...', explanation: 'Watching movies is a repeated past action, so "would watch / would see" fits accurately.', mistake: 'Trying to use "would be" for existence (a state).' },
+          { type: 'transform', title: 'Round 3 · PET Key Word Transformation (Q14/25)', prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "We have decided to plant native trees in the school courtyard next month."\nKey Word: GOING\nTransformed: "We _______________________ native trees in the school courtyard next month."', hint: 'Use "are going to plant".', answers: ['are going to plant', "'re going to plant"], placeholder: 'Write 2–5 words...', explanation: '"are going to plant" expresses a prior plan/decision.', mistake: 'Omitting "are" or "to".' },
+          { type: 'transform', title: 'Round 3 · PET Key Word Transformation (Q15/25)', prompt: 'Complete the second sentence using the key word given (2–5 words):\n\nOriginal: "Camila solves complex maths equations very easily."\nKey Word: GOOD\nTransformed: "Camila is _______________________ complex maths equations."', hint: 'Use "good at solving".', answers: ['good at solving', 'very good at solving'], placeholder: 'Write 2–5 words...', explanation: '"good at solving" combines the collocation "good at" + gerund.', mistake: 'Writing *"good in solving" or *"good for solving".' },
+
+          /* ROUND 4 – IELTS & PET READING COHESION (Q16–Q20) */
+          { type: 'mcq', title: 'Round 4 · Reading Cohesion (Q16/25 · Cataphoric Reference)', prompt: 'Read: "Before <strong>he</strong> even opened the judges\' envelope, Mateo knew from the audience\'s applause that his robotics team had won." What type of reference is "he"?', hint: 'The pronoun precedes the proper noun "Mateo".', options: ['A. Anaphoric reference', 'B. Cataphoric reference', 'C. Nominal substitution', 'D. Clausal ellipsis'], answer: 1, explanation: '"he" points forward (cataphorically) to "Mateo" in the main clause.', mistake: 'Confusing cataphoric (forward) with anaphoric (backward) reference.' },
+          { type: 'opencloze', title: 'Round 4 · Reading Cohesion (Q17/25 · PET Part 6 Open Cloze)', prompt: 'Complete with ONE substitution pronoun:\n"All the laptops in the computer lab were occupied except for a silver _______ near the window."', hint: '3-letter pronoun substituting "laptop".', answers: ['one'], placeholder: 'Type 1 word...', explanation: '"one" substitutes the singular countable noun "laptop" after "a silver".', mistake: 'Writing *"it" after an adjective.' },
+          { type: 'mcq', title: 'Round 4 · Reading Cohesion (Q18/25 · Demonstrative Reference)', prompt: 'Read: "Some teenagers check their phones every few minutes while studying. <strong>This habit</strong> fragments their concentration and doubles homework time." What is the referent of "This habit"?', hint: 'Look at the action in the first sentence.', options: ['A. Checking phones every few minutes while studying', 'B. Doubling homework time', 'C. Teenagers\' concentration', 'D. Mobile phone batteries'], answer: 0, explanation: '"This habit" encapsulates the entire action described in the opening sentence.', mistake: 'Choosing a consequence ("doubling homework time") rather than the habit itself.' },
+          { type: 'mcq', title: 'Round 4 · Reading Cohesion (Q19/25 · IELTS Inference)', prompt: 'Read: "While solar-powered streetlights require a higher initial investment than traditional lamps, <strong>they</strong> pay for <strong>themselves</strong> within four years through zero electricity costs." What do "they" and "themselves" refer to?', hint: 'Identify the plural subject of the main clause.', options: ['A. Traditional lamps', 'B. Solar-powered streetlights', 'C. Four years', 'D. Zero electricity costs'], answer: 1, explanation: 'Both pronouns refer anaphorically to "solar-powered streetlights", the plural subject of the clause.', mistake: 'Confusing the subject ("solar-powered streetlights") with the object of comparison ("traditional lamps").' },
+          { type: 'mcq', title: 'Round 4 · Reading Cohesion (Q20/25 · Plural Substitution)', prompt: 'Read: "The leather hiking boots were durable, but the waterproof synthetic _______ were much lighter for steep climbs." Which word fits the gap?', hint: 'Plural counterpart of "one".', options: ['A. one', 'B. ones', 'C. them', 'D. those'], answer: 1, explanation: '"ones" substitutes the plural countable noun "hiking boots" after modifiers ("waterproof synthetic").', mistake: 'Using singular "one" for plural "boots".' },
+
+          /* ROUND 5 – LINKERS, NARRATIVE STRUCTURE & FINAL B1 SYNTHESIS (Q21–Q25 + WRITING) */
+          { type: 'mcq', title: 'Round 5 · B1 Cohesion & Structure (Q21/25)', prompt: 'Select the sentence with accurate B1 linker syntax and punctuation:', hint: 'Check semicolon/period usage before "Moreover," and "In contrast,".', options: [
+            'A. The science museum offers interactive robotics workshops; moreover, admission is free for students.',
+            'B. The science museum offers interactive robotics workshops, moreover admission is free for students.',
+            'C. The science museum offers interactive robotics workshops. In contrast admission is free.',
+            'D. The science museum offers workshops, such as, robotics and coding.'
+          ], answer: 0, explanation: 'Option A uses "; moreover," accurately to link two independent clauses.', mistake: 'Comma splices before "moreover" or missing commas after "In contrast".' },
+          { type: 'mcq', title: 'Round 5 · B1 Cohesion & Structure (Q22/25)', prompt: 'In a narrative essay, which sequence of connectors best guides the reader from an initial misconception to a sudden twist and final outcome?', hint: 'Beginning → Sudden turning point → Final resolution.', options: [
+            'A. At first, ... Suddenly, ... In the end,',
+            'B. In the end, ... Meanwhile, ... At first,',
+            'C. For instance, ... However, ... Such as,',
+            'D. Overall, ... First, ... In contrast,'
+          ], answer: 0, explanation: '"At first," introduces the initial assumption, "Suddenly," marks the turning point, and "In the end," delivers the resolution.', mistake: 'Mixing expository paragraph linkers ("For instance", "Overall") with chronological story markers.' },
+          { type: 'opencloze', title: 'Round 5 · B1 Cohesion & Structure (Q23/25 · PET Part 6 Open Cloze)', prompt: 'Complete with ONE word to form a standard concluding linker:\n"_______ in all, participating in the B1 English Quest strengthened both our grammar accuracy and our writing confidence."', hint: '3-letter word forming "_______ in all,".', answers: ['all'], placeholder: 'Type 1 word...', explanation: '"All in all," is a high-frequency B1 concluding linker equivalent to "Overall,".', mistake: 'Writing *"At in all" or *"In all".' },
+          { type: 'mcq', title: 'Round 5 · B1 Cohesion & Structure (Q24/25)', prompt: 'Which sentence combines a non-defining relative clause and a gerund collocation accurately?', hint: 'Check relative pronoun + preposition + V-ing.', options: [
+            'A. Medellín, which is famous for its innovation, has succeeded in transforming public spaces.',
+            'B. Medellín, that is famous for its innovation, has succeeded to transform public spaces.',
+            'C. Medellín, who is famous for its innovation, has succeeded at transform public spaces.',
+            'D. Medellín which is famous for innovation succeeded in transform public spaces.'
+          ], answer: 0, explanation: 'Non-defining clauses use ", which ... ," (never "that"), and "succeed in" takes a gerund ("transforming").', mistake: 'Using "that" after a comma or an infinitive after "succeed in".' },
+          { type: 'mcq', title: 'Round 5 · Final Championship Objective Question (Q25/25)', prompt: 'Master Synthesis: Choose the ONLY completely error-free B1 sentence:', hint: 'Verify used to vs. would, preposition + V-ing, and future arrangement.', options: [
+            'A. Even though I used to be nervous about speaking English, I am presenting my project tomorrow without feeling shy.',
+            'B. Even though I would be nervous about speaking English, I present my project tomorrow without feel shy.',
+            'C. Even though I used to be nervous about speak English, I am presenting my project tomorrow without to feel shy.',
+            'D. Even though I was used to be nervous about speaking English, I will presenting my project tomorrow.'
+          ], answer: 0, explanation: 'Option A masters all three B1 targets: "used to be" (past state), "am presenting ... tomorrow" (confirmed arrangement), and "without feeling" (preposition + V-ing).', mistake: 'Using *"would be" for a past state or *"without to feel" after a preposition.' },
+          {
+            type: 'writing',
+            title: 'Round 5 · Writing Legend Championship Synthesis',
+            prompt: 'Final B1 Writing Challenge (100–140 words): Write a cohesive paragraph reflecting on a memorable challenge or place from your school year. Combine descriptive adjectives, at least 3 B1 linkers, and accurate past or future tenses.',
+            hint: 'Include a clear Topic Sentence, Sensory Supporting Details, Linkers (e.g., Moreover, However, For instance, Overall), and a Conclusion Sentence.',
+            minWords: 85,
+            targetLabel: '100–140 words',
+            checklist: [
+              'Clear Topic Sentence + Conclusion Sentence (Overall / All in all)',
+              'Rich B1 descriptive & personality vocabulary',
+              'At least 3 varied linkers with accurate punctuation',
+              'Consistent B1 tense & gerund control'
+            ],
+            rubricCriteria: ['Organization & Cohesion', 'Supporting Details', 'B1 Linkers', 'Lexical Range', 'Grammatical Accuracy']
+          }
+        ]
+      }
+    ];
+
+    /* -------------------- 4. GAME STATE MANAGEMENT -------------------- */
+    const state = {
+      studentName: '',
+      grade: 'Grade 7',
+      group: '7A',
+      avatar: '🦁',
+      points: 0,
+      lives: 3,
+      currentMissionId: null,
+      currentChallengeIdx: 0,
+      hintUsed: false,
+      unlockedUpTo: 1,
+      missionStatus: {}, // { 1: 'available', 2: 'locked', ... }
+      missionScores: {}, // { 1: 450, ... }
+      topicStats: {},    // { 1: { correct: 0, total: 0 }, ... }
+      correctCount: 0,
+      incorrectCount: 0,
+      unlockedBadges: [],
+      mistakesLog: [],
+      writingSubmissions: []
+    };
+
+    MISSIONS.forEach(m => {
+      state.missionStatus[m.id] = m.id === 1 ? 'available' : 'locked';
+      state.missionScores[m.id] = 0;
+      state.topicStats[m.id] = { correct: 0, total: 0 };
+    });
+
+    function selectAvatar(emoji, btn) {
+      playSound('click');
+      state.avatar = emoji;
+      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    function startQuest() {
+      const nameVal = document.getElementById('regName').value.trim();
+      const errEl = document.getElementById('regError');
+      if (!nameVal) {
+        errEl.classList.remove('hidden');
+        playSound('wrong');
+        return;
+      }
+      errEl.classList.add('hidden');
+      state.studentName = nameVal;
+      state.grade = document.getElementById('regGrade').value.trim() || 'Grade 7';
+      state.group = document.getElementById('regGroup').value || '7A';
+
+      playSound('levelup');
+      document.getElementById('welcomeScreen').classList.add('hidden');
+      document.getElementById('hudBar').classList.remove('hidden');
+      updateHUD();
+      renderMap();
+      document.getElementById('mapScreen').classList.remove('hidden');
+    }
+
+    function updateHUD() {
+      document.getElementById('hudAvatar').textContent = state.avatar;
+      document.getElementById('hudName').textContent = state.studentName;
+      document.getElementById('hudGradeGroup').textContent = `${state.grade} · ${state.group}`;
+      document.getElementById('hudPoints').textContent = state.points;
+      document.getElementById('hudBadgeCount').textContent = state.unlockedBadges.length;
+
+      // Lives hearts
+      const livesEl = document.getElementById('hudLives');
+      let heartsHTML = '';
+      for (let i = 0; i < 3; i++) {
+        heartsHTML += i < state.lives ? '<span>❤️</span>' : '<span class="opacity-25">🖤</span>';
+      }
+      livesEl.innerHTML = heartsHTML;
+
+      // Progress calculation
+      const completedCount = Object.values(state.missionStatus).filter(s => s === 'completed').length;
+      const pct = Math.round((completedCount / MISSIONS.length) * 100);
+      document.getElementById('hudProgressText').textContent = `${pct}%`;
+      document.getElementById('hudProgressBar').style.width = `${pct}%`;
+
+      // Dynamic Level Rank
+      const levelEl = document.getElementById('hudLevelBadge');
+      if (completedCount >= 7) levelEl.textContent = 'CEFR B1 · Stage 3: B1 Master';
+      else if (completedCount >= 3) levelEl.textContent = 'CEFR B1 · Stage 2: Detective';
+      else levelEl.textContent = 'CEFR B1 · Stage 1: Explorer';
+    }
+
+    /* -------------------- 5. ADVENTURE MAP RENDERING -------------------- */
+    function renderMap() {
+      const grid = document.getElementById('territoryGrid');
+      grid.innerHTML = '';
+
+      MISSIONS.forEach(m => {
+        const status = state.missionStatus[m.id];
+        const isLocked = status === 'locked';
+        const isCompleted = status === 'completed';
+
+        let borderClass = 'border-cyan-500/40';
+        let badgeHTML = '<span class="bg-cyan-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">AVAILABLE</span>';
+        let btnHTML = `<button onclick="launchMission(${m.id})" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-display font-bold py-2.5 rounded-xl shadow cursor-pointer">⚔️ Start Mission</button>`;
+
+        if (isLocked) {
+          borderClass = 'border-slate-700/70 opacity-70 locked-card';
+          badgeHTML = '<span class="bg-slate-700 text-slate-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">🔒 LOCKED</span>';
+          btnHTML = `<button disabled class="w-full bg-slate-800 text-slate-500 font-bold py-2.5 rounded-xl cursor-not-allowed">Complete Previous Territory</button>`;
+        } else if (isCompleted) {
+          borderClass = 'border-green-500/60';
+          badgeHTML = '<span class="bg-green-500 text-slate-950 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">✅ COMPLETED</span>';
+          btnHTML = `<button onclick="launchMission(${m.id})" class="w-full bg-slate-800 hover:bg-slate-700 text-green-300 border border-green-500/40 font-display font-bold py-2.5 rounded-xl cursor-pointer">🔄 Replay Territory</button>`;
+        }
+
+        const card = document.createElement('div');
+        card.className = `territory-card game-card rounded-3xl p-5 flex flex-col justify-between border-2 ${borderClass}`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-extrabold text-purple-300">${m.level.split('–')[0].trim()}</span>
+              ${badgeHTML}
+            </div>
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-3xl">${m.icon}</div>
+              <div>
+                <h3 class="text-lg font-bold text-white leading-tight">${m.id}. ${m.name}</h3>
+                <p class="text-xs text-yellow-400 font-bold">${m.topic}</p>
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">${m.shortDesc}</p>
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2.5 pt-2 border-t border-slate-800">
+              <span>Challenges: ${m.challenges.length}</span>
+              <span class="text-yellow-300">Score: ${state.missionScores[m.id]} pts</span>
+            </div>
+            ${btnHTML}
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function returnToMap() {
+      playSound('click');
+      document.getElementById('missionScreen').classList.add('hidden');
+      document.getElementById('resultsScreen').classList.add('hidden');
+      document.getElementById('mapScreen').classList.remove('hidden');
+      document.getElementById('hudMissionLabel').textContent = 'Adventure Map';
+      updateHUD();
+      renderMap();
+    }
+
+    /* -------------------- 6. MISSION & CHALLENGE RENDERER -------------------- */
+    function launchMission(missionId) {
+      playSound('click');
+      state.currentMissionId = missionId;
+      state.currentChallengeIdx = 0;
+      const mission = MISSIONS.find(m => m.id === missionId);
+
+      document.getElementById('mapScreen').classList.add('hidden');
+      document.getElementById('resultsScreen').classList.add('hidden');
+      document.getElementById('missionScreen').classList.remove('hidden');
+
+      document.getElementById('hudMissionLabel').textContent = mission.name;
+      document.getElementById('missionLevelTag').textContent = mission.level;
+      document.getElementById('activeMissionIcon').textContent = mission.icon;
+      document.getElementById('activeMissionTitle').textContent = `Mission ${mission.id}: ${mission.name}`;
+      document.getElementById('activeMissionSubtitle').textContent = mission.topic;
+      document.getElementById('referenceBox').innerHTML = mission.referenceHTML;
+      document.getElementById('referenceBox').classList.add('hidden');
+
+      renderChallenge();
+    }
+
+    function toggleReferenceBox() {
+      playSound('click');
+      document.getElementById('referenceBox').classList.toggle('hidden');
+    }
+
+    function useHint() {
+      playSound('click');
+      state.hintUsed = true;
+      document.getElementById('hintTextBox').classList.remove('hidden');
+      document.getElementById('useHintBtn').disabled = true;
+      document.getElementById('useHintBtn').classList.add('opacity-50');
+    }
+
+    function renderChallenge() {
+      state.hintUsed = false;
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      document.getElementById('challengeCounterTag').textContent = `Challenge ${state.currentChallengeIdx + 1} / ${mission.challenges.length}`;
+
+      const container = document.getElementById('challengeContainer');
+      const formattedPrompt = ch.prompt.replace(/\n/g, '<br>');
+
+      let bodyHTML = `
+        <div class="mb-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">${ch.title}</span>
+            <button id="useHintBtn" onclick="useHint()" class="text-xs font-extrabold bg-amber-500/20 hover:bg-amber-500/30 text-yellow-300 border border-yellow-400/40 px-3 py-1 rounded-full cursor-pointer transition">
+              💡 Use Hint (Forfeits +50 No-Hint Bonus)
+            </button>
+          </div>
+          <p class="text-sm sm:text-base font-bold text-white leading-relaxed bg-slate-900/80 border border-slate-700/80 rounded-2xl p-4">${formattedPrompt}</p>
+          <div id="hintTextBox" class="hidden mt-2.5 bg-amber-950/70 border border-amber-400/40 text-amber-200 text-xs font-semibold rounded-xl p-3">
+            <strong>💡 Clue:</strong> ${ch.hint}
+          </div>
+        </div>
+      `;
+
+      if (ch.type === 'mcq') {
+        bodyHTML += `<div class="grid grid-cols-1 gap-2.5 mb-2">`;
+        ch.options.forEach((opt, idx) => {
+          bodyHTML += `
+            <button type="button" onclick="submitMCQ(${idx})"
+              class="w-full text-left bg-slate-800/90 hover:bg-blue-900/70 border-2 border-slate-700 hover:border-cyan-400 rounded-2xl px-4 py-3.5 text-sm sm:text-base font-bold text-white transition cursor-pointer">
+              ${opt}
+            </button>
+          `;
+        });
+        bodyHTML += `</div>`;
+      } else if (ch.type === 'opencloze') {
+        bodyHTML += `
+          <div class="bg-slate-800/90 border-2 border-cyan-500/40 rounded-2xl p-4 mb-4">
+            <label for="openClozeInput" class="block text-xs font-extrabold uppercase text-cyan-300 mb-2">
+              ✍️ PET Part 6 Open Cloze — Type ONE exact word:
+            </label>
+            <input id="openClozeInput" type="text" autocomplete="off" placeholder="${ch.placeholder || 'Type 1 word...'}"
+              onkeydown="if(event.key==='Enter') submitOpenCloze()"
+              class="w-full bg-slate-900 border-2 border-slate-700 focus:border-yellow-400 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none" />
+          </div>
+          <button onclick="submitOpenCloze()" class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            ✅ Check Open Cloze Answer
+          </button>
+        `;
+      } else if (ch.type === 'transform') {
+        bodyHTML += `
+          <div class="bg-slate-800/90 border-2 border-purple-500/50 rounded-2xl p-4 mb-4">
+            <label for="transformInput" class="block text-xs font-extrabold uppercase text-yellow-300 mb-2">
+              🔑 Cambridge PET Key Word Transformation (2–5 words):
+            </label>
+            <input id="transformInput" type="text" autocomplete="off" placeholder="${ch.placeholder || 'Write 2–5 words...'}"
+              onkeydown="if(event.key==='Enter') submitTransform()"
+              class="w-full bg-slate-900 border-2 border-slate-700 focus:border-yellow-400 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none" />
+          </div>
+          <button onclick="submitTransform()" class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            ✅ Submit Transformation (+150 PTS Special Challenge)
+          </button>
+        `;
+      } else if (ch.type === 'classify') {
+        bodyHTML += `<div class="space-y-2.5 mb-4">`;
+        ch.items.forEach((item, idx) => {
+          bodyHTML += `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+              <span class="font-bold text-sm text-white">${item.word}</span>
+              <select id="cls_${idx}" class="bg-slate-900 border border-cyan-400/50 rounded-lg px-3 py-1.5 text-xs font-extrabold text-cyan-300">
+                <option value="">Select category...</option>
+                ${ch.categories.map(c => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        });
+        bodyHTML += `</div>
+          <button onclick="submitClassify()" class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            ✅ Submit Classification
+          </button>`;
+      } else if (ch.type === 'order') {
+        // Shuffle display indices deterministically
+        const shuffled = ch.sentences.map((s, idx) => ({ s, idx })).sort((a, b) => ((a.idx * 7 + 3) % 5) - ((b.idx * 7 + 3) % 5));
+        bodyHTML += `<div class="space-y-2.5 mb-4">`;
+        shuffled.forEach((obj, pos) => {
+          bodyHTML += `
+            <div class="flex items-center gap-3 bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+              <select id="ord_${obj.idx}" class="bg-slate-900 border border-yellow-400/60 rounded-lg px-2.5 py-1.5 text-xs font-extrabold text-yellow-300">
+                <option value="">#</option>
+                ${ch.sentences.map((_, n) => `<option value="${n + 1}">${n + 1}</option>`).join('')}
+              </select>
+              <span class="text-xs sm:text-sm font-semibold text-white">${obj.s}</span>
+            </div>
+          `;
+        });
+        bodyHTML += `</div>
+          <button onclick="submitOrder()" class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            ✅ Check Paragraph / Story Order
+          </button>`;
+      } else if (ch.type === 'match') {
+        const rights = ch.pairs.map(p => p.right).slice().reverse();
+        bodyHTML += `<div class="space-y-2.5 mb-4">`;
+        ch.pairs.forEach((p, idx) => {
+          bodyHTML += `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 items-center bg-slate-800/90 border border-slate-700 rounded-xl p-3">
+              <span class="text-xs sm:text-sm font-bold text-cyan-200">${p.left}</span>
+              <select id="mat_${idx}" class="bg-slate-900 border border-purple-400/60 rounded-lg px-3 py-1.5 text-xs font-bold text-white">
+                <option value="">Choose match...</option>
+                ${rights.map(r => `<option value="${r}">${r}</option>`).join('')}
+              </select>
+            </div>
+          `;
+        });
+        bodyHTML += `</div>
+          <button onclick="submitMatch()" class="w-full bg-green-500 hover:bg-green-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            ✅ Submit Matches
+          </button>`;
+      } else if (ch.type === 'writing') {
+        bodyHTML += `
+          <div class="bg-slate-900/95 border border-cyan-500/40 rounded-2xl p-4 mb-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-cyan-300">Target Length: ${ch.targetLabel}</span>
+              <span id="liveWritingCount" class="text-xs font-extrabold bg-slate-800 text-yellow-300 px-3 py-1 rounded-full">Words: 0</span>
+            </div>
+            <textarea id="writingArea" rows="6" oninput="updateWritingLiveCount()" placeholder="Write your B1 text carefully here..."
+              class="w-full bg-slate-800 border-2 border-slate-700 focus:border-cyan-400 rounded-xl p-3.5 text-sm sm:text-base text-white focus:outline-none"></textarea>
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+              ${ch.checklist.map(item => `
+                <label class="flex items-center gap-2 bg-slate-800/70 p-2 rounded-lg cursor-pointer">
+                  <input type="checkbox" class="accent-cyan-400" />
+                  <span>${item}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+          <button onclick="submitWriting()" class="w-full bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-display font-bold text-lg py-3 rounded-2xl shadow cursor-pointer">
+            🏆 Evaluate & Submit Writing (+150 PTS Special Challenge)
+          </button>
+        `;
+      }
+
+      container.innerHTML = bodyHTML;
+    }
+
+    function updateWritingLiveCount() {
+      const txt = document.getElementById('writingArea').value.trim();
+      const count = txt ? txt.split(/\s+/).length : 0;
+      document.getElementById('liveWritingCount').textContent = `Words: ${count}`;
+    }
+
+    /* -------------------- 7. ANSWER EVALUATION & PEDAGOGICAL FEEDBACK -------------------- */
+    function handleAnswerResult(isCorrect, correctAnswerText, explanation, commonMistake, isSpecial = false) {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      state.topicStats[mission.id].total += 1;
+
+      if (isCorrect) {
+        playSound('correct');
+        state.correctCount += 1;
+        state.topicStats[mission.id].correct += 1;
+
+        let earned = 100;
+        if (isSpecial) earned += 50;
+        if (!state.hintUsed) earned += 50;
+
+        state.points += earned;
+        state.missionScores[mission.id] += earned;
+        showPointsPopup(`+${earned} PTS!`);
+
+        document.getElementById('fbStatusIcon').textContent = '✅';
+        document.getElementById('fbPointsTag').textContent = `+${earned} PTS${!state.hintUsed ? ' (Includes +50 No-Hint Bonus!)' : ''}`;
+        document.getElementById('fbPointsTag').className = 'text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-green-600 text-white';
+        document.getElementById('fbHeadline').textContent = 'EXCELLENT! WHY IS THIS CORRECT?';
+      } else {
+        playSound('wrong');
+        state.incorrectCount += 1;
+        state.lives = Math.max(0, state.lives - 1);
+
+        const livesEl = document.getElementById('hudLives');
+        livesEl.classList.remove('heart-lost');
+        void livesEl.offsetWidth;
+        livesEl.classList.add('heart-lost');
+
+        state.mistakesLog.push({
+          mission: mission.name,
+          challenge: ch.title,
+          prompt: ch.prompt,
+          correctAnswer: correctAnswerText,
+          explanation
+        });
+
+        document.getElementById('fbStatusIcon').textContent = '❌';
+        document.getElementById('fbPointsTag').textContent = '0 PTS · -1 HEART 💔';
+        document.getElementById('fbPointsTag').className = 'text-xs font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-red-600 text-white';
+        document.getElementById('fbHeadline').textContent = 'NOT QUITE! WHY IS THIS CORRECT?';
+      }
+
+      document.getElementById('fbCorrectAnswer').textContent = correctAnswerText;
+      document.getElementById('fbExplanation').textContent = explanation;
+      document.getElementById('fbCommonMistake').textContent = commonMistake;
+
+      updateHUD();
+      document.getElementById('feedbackModal').classList.remove('hidden');
+    }
+
+    function submitMCQ(selectedIdx) {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      const isCorrect = selectedIdx === ch.answer;
+      handleAnswerResult(isCorrect, ch.options[ch.answer], ch.explanation, ch.mistake, false);
+    }
+
+    function normalizeExamText(str) {
+      return str
+        .toLowerCase()
+        .replace(/[’‘]/g, "'")
+        .replace(/[.,!?;:"()]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function submitOpenCloze() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      const inputEl = document.getElementById('openClozeInput');
+      const userVal = normalizeExamText(inputEl ? inputEl.value : '');
+      if (!userVal) {
+        playSound('wrong');
+        inputEl.focus();
+        return;
+      }
+      const isCorrect = ch.answers.some(ans => normalizeExamText(ans) === userVal);
+      handleAnswerResult(isCorrect, ch.answers[0], ch.explanation, ch.mistake, false);
+    }
+
+    function submitTransform() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      const inputEl = document.getElementById('transformInput');
+      const userVal = normalizeExamText(inputEl ? inputEl.value : '');
+      if (!userVal) {
+        playSound('wrong');
+        inputEl.focus();
+        return;
+      }
+      const isCorrect = ch.answers.some(ans => normalizeExamText(ans) === userVal);
+      handleAnswerResult(isCorrect, ch.answers[0], ch.explanation, ch.mistake, true);
+    }
+
+    function submitClassify() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      let allRight = true;
+      ch.items.forEach((item, idx) => {
+        const val = document.getElementById(`cls_${idx}`).value;
+        if (val !== item.cat) allRight = false;
+      });
+      const summary = ch.items.map(i => `${i.word} → ${i.cat}`).join(' | ');
+      handleAnswerResult(allRight, summary, ch.explanation, ch.mistake, true);
+    }
+
+    function submitOrder() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      let allRight = true;
+      ch.sentences.forEach((_, idx) => {
+        const val = Number(document.getElementById(`ord_${idx}`).value);
+        if (val !== idx + 1) allRight = false;
+      });
+      handleAnswerResult(allRight, '1 → 2 → 3 → 4 (Topic/Exposition → Details → Conclusion/Resolution)', ch.explanation, ch.mistake, true);
+    }
+
+    function submitMatch() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      let allRight = true;
+      ch.pairs.forEach((p, idx) => {
+        const val = document.getElementById(`mat_${idx}`).value;
+        if (val !== p.right) allRight = false;
+      });
+      const summary = ch.pairs.map(p => `${p.left} = ${p.right}`).join(' ; ');
+      handleAnswerResult(allRight, summary, ch.explanation, ch.mistake, true);
+    }
+
+    function submitWriting() {
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      const ch = mission.challenges[state.currentChallengeIdx];
+      const text = document.getElementById('writingArea').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+
+      if (words < ch.minWords) {
+        alert(`Please write at least ${ch.minWords} words so we can evaluate your B1 paragraph structure (current: ${words} words).`);
+        return;
+      }
+
+      // Check presence of linkers/connectors
+      const lower = text.toLowerCase();
+      const linkersFound = ['in addition', 'moreover', 'also', 'however', 'but', 'in contrast', 'first', 'next', 'then', 'finally', 'for example', 'for instance', 'such as', 'overall', 'all in all', 'suddenly', 'meanwhile', 'in the end'].filter(l => lower.includes(l));
+
+      state.writingSubmissions.push({
+        mission: mission.name,
+        wordCount: words,
+        linkersCount: linkersFound.length,
+        text
+      });
+
+      const feedback = `Great effort! Your response has ${words} words and includes ${linkersFound.length} B1 linker(s) (${linkersFound.join(', ') || 'try adding more linkers like In addition, However, Overall'}). Rubric evaluated across: ${ch.rubricCriteria.join(', ')}.`;
+      handleAnswerResult(true, `${words} words written · ${linkersFound.length} B1 linkers detected`, feedback, 'Always double-check capital letters, periods, and commas after transition words.', true);
+    }
+
+    function closeFeedbackAndAdvance() {
+      document.getElementById('feedbackModal').classList.add('hidden');
+
+      if (state.lives <= 0) {
+        document.getElementById('missionFailedModal').classList.remove('hidden');
+        return;
+      }
+
+      const mission = MISSIONS.find(m => m.id === state.currentMissionId);
+      if (state.currentChallengeIdx + 1 < mission.challenges.length) {
+        state.currentChallengeIdx += 1;
+        renderChallenge();
+      } else {
+        completeCurrentMission(mission);
+      }
+    }
+
+    function recoverFromFailure() {
+      playSound('click');
+      state.lives = 3;
+      updateHUD();
+      document.getElementById('missionFailedModal').classList.add('hidden');
+      returnToMap();
+    }
+
+    function completeCurrentMission(mission) {
+      playSound('levelup');
+      launchConfetti();
+      state.missionStatus[mission.id] = 'completed';
+
+      // Unlock next territory
+      if (mission.id < MISSIONS.length && state.missionStatus[mission.id + 1] === 'locked') {
+        state.missionStatus[mission.id + 1] = 'available';
+      }
+
+      // Unlock badge if not yet earned
+      if (mission.badgeId && !state.unlockedBadges.includes(mission.badgeId)) {
+        state.unlockedBadges.push(mission.badgeId);
+        setTimeout(() => playSound('achievement'), 450);
+      }
+
+      updateHUD();
+
+      if (mission.id === 9) {
+        viewFinalResults();
+      } else {
+        returnToMap();
+      }
+    }
+
+    /* -------------------- 8. BADGES, MISTAKES & RESULTS ANALYTICS -------------------- */
+    function openBadgesModal() {
+      playSound('click');
+      const grid = document.getElementById('badgesGrid');
+      const pct = getAccuracyPercent();
+
+      // Dynamic mastery medals
+      const medals = [
+        { icon: '🥇', title: 'GOLD – B1 ENGLISH MASTER', req: '90% or higher overall accuracy', earned: pct >= 90 && (state.correctCount + state.incorrectCount) > 0 },
+        { icon: '🥈', title: 'SILVER – GRAMMAR CHAMPION', req: '80% – 89% overall accuracy', earned: pct >= 80 && pct < 90 },
+        { icon: '🥉', title: 'BRONZE – ENGLISH EXPLORER', req: '70% – 79% overall accuracy', earned: pct >= 70 && pct < 80 }
+      ];
+
+      let html = '';
+      medals.forEach(m => {
+        html += `
+          <div class="p-3.5 rounded-2xl border ${m.earned ? 'bg-yellow-400/15 border-yellow-400 text-white' : 'bg-slate-800/60 border-slate-700 text-slate-500'}">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">${m.earned ? m.icon : '🔒'}</span>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${m.earned ? 'bg-yellow-400 text-slate-950' : 'bg-slate-700 text-slate-400'}">${m.earned ? 'EARNED' : 'LOCKED'}</span>
+            </div>
+            <p class="font-bold text-sm mt-1">${m.title}</p>
+            <p class="text-xs mt-0.5">${m.req}</p>
+          </div>
+        `;
+      });
+
+      ACHIEVEMENTS_DEF.forEach(a => {
+        const earned = state.unlockedBadges.includes(a.id);
+        html += `
+          <div class="p-3.5 rounded-2xl border ${earned ? 'bg-purple-600/20 border-purple-400 text-white' : 'bg-slate-800/60 border-slate-700 text-slate-500'}">
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">${earned ? a.icon : '🔒'}</span>
+              <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${earned ? 'bg-green-500 text-slate-950' : 'bg-slate-700 text-slate-400'}">${earned ? 'UNLOCKED' : 'LOCKED'}</span>
+            </div>
+            <p class="font-bold text-sm mt-1">${a.title}</p>
+            <p class="text-xs mt-0.5">${a.desc}</p>
+          </div>
+        `;
+      });
+
+      grid.innerHTML = html;
+      document.getElementById('badgesModal').classList.remove('hidden');
+    }
+
+    function openMistakesModal() {
+      playSound('click');
+      const list = document.getElementById('mistakesList');
+      if (state.mistakesLog.length === 0) {
+        list.innerHTML = '<p class="text-green-400 font-bold text-center py-6">🎉 Amazing! You have zero recorded mistakes so far!</p>';
+      } else {
+        list.innerHTML = state.mistakesLog.map((m, i) => `
+          <div class="bg-slate-800 border border-red-500/30 rounded-2xl p-3.5">
+            <p class="text-xs font-extrabold text-red-300">${i + 1}. ${m.mission} – ${m.challenge}</p>
+            <p class="text-slate-200 mt-1">${m.prompt}</p>
+            <p class="text-green-400 font-bold mt-1">✅ Correct Answer: ${m.correctAnswer}</p>
+            <p class="text-slate-300 text-xs mt-1">${m.explanation}</p>
+          </div>
+        `).join('');
+      }
+      document.getElementById('mistakesModal').classList.remove('hidden');
+    }
+
+    function getAccuracyPercent() {
+      const total = state.correctCount + state.incorrectCount;
+      return total === 0 ? 0 : Math.round((state.correctCount / total) * 100);
+    }
+
+    function viewFinalResults() {
+      playSound('levelup');
+      document.getElementById('mapScreen').classList.add('hidden');
+      document.getElementById('missionScreen').classList.add('hidden');
+      document.getElementById('resultsScreen').classList.remove('hidden');
+
+      const pct = getAccuracyPercent();
+      const completedMissions = Object.values(state.missionStatus).filter(s => s === 'completed').length;
+
+      document.getElementById('resAvatar').textContent = state.avatar;
+      document.getElementById('resStudentName').textContent = state.studentName;
+      document.getElementById('resGradeGroup').textContent = `${state.grade} · Group ${state.group}`;
+      document.getElementById('resPoints').textContent = state.points;
+      document.getElementById('resPercentage').textContent = `${pct}%`;
+      document.getElementById('resMissions').textContent = `${completedMissions} / 9`;
+      document.getElementById('resCorrect').textContent = state.correctCount;
+      document.getElementById('resIncorrect').textContent = state.incorrectCount;
+      document.getElementById('resLives').textContent = `${state.lives} ❤️`;
+
+      let rank = 'Level 1: English Explorer';
+      if (completedMissions >= 7) rank = 'Level 3: B1 Master';
+      else if (completedMissions >= 3) rank = 'Level 2: Grammar Detective';
+      document.getElementById('resLevel').textContent = rank;
+
+      // Medal & Scale
+      let medalIcon = '🎖️', medalTitle = 'ENGLISH QUEST CHALLENGER', scaleLabel = 'Below 60%: More Practice Needed';
+      if (pct >= 90) {
+        medalIcon = '🥇'; medalTitle = 'GOLD – B1 ENGLISH MASTER'; scaleLabel = '90–100%: Outstanding – B1 Master';
+        launchConfetti();
+      } else if (pct >= 80) {
+        medalIcon = '🥈'; medalTitle = 'SILVER – GRAMMAR CHAMPION'; scaleLabel = '80–89%: Excellent Progress';
+      } else if (pct >= 70) {
+        medalIcon = '🥉'; medalTitle = 'BRONZE – ENGLISH EXPLORER'; scaleLabel = '70–79%: Good Performance';
+      } else if (pct >= 60) {
+        medalIcon = '📘'; medalTitle = 'RISING B1 LEARNER'; scaleLabel = '60–69%: Keep Practising';
+      }
+      document.getElementById('resMedalIcon').textContent = medalIcon;
+      document.getElementById('resMedalTitle').textContent = medalTitle;
+      document.getElementById('resScaleLabel').textContent = scaleLabel;
+
+      // Bar Chart & Skills Analysis
+      const chart = document.getElementById('topicChartContainer');
+      const mastered = [];
+      const toReview = [];
+      chart.innerHTML = '';
+
+      MISSIONS.forEach(m => {
+        const st = state.topicStats[m.id];
+        const mPct = st.total === 0 ? 0 : Math.round((st.correct / st.total) * 100);
+        if (st.total > 0 && mPct >= 80) mastered.push(m.topic);
+        else if (st.total > 0 && mPct < 70) toReview.push(m.topic);
+
+        chart.innerHTML += `
+          <div>
+            <div class="flex justify-between font-bold mb-0.5">
+              <span class="text-slate-200">${m.icon} ${m.name}</span>
+              <span class="text-cyan-300">${st.total === 0 ? 'Not played' : `${mPct}% (${st.correct}/${st.total})`}</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${mPct >= 80 ? 'bg-green-500' : mPct >= 60 ? 'bg-yellow-400' : 'bg-cyan-500'}" style="width: ${mPct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      document.getElementById('resSkillsMastered').textContent = mastered.length ? mastered.join(' • ') : 'Complete more territories to unlock mastered skills!';
+      document.getElementById('resTopicsReview').textContent = toReview.length ? toReview.join(' • ') : 'Great balance across all attempted territories!';
+      document.getElementById('resPersonalFeedback').textContent =
+        `${state.studentName}, you earned ${state.points} points with ${pct}% accuracy across ${completedMissions} completed territories. ` +
+        (pct >= 80
+          ? 'Your command of B1 grammar, linkers, and reading reference is impressive—keep applying these structures in your writing!'
+          : 'Review the explanations in your Study Guides and replay any territory below 75% to strengthen your B1 accuracy.');
+    }
+
+    function downloadResultsReport() {
+      playSound('click');
+      const pct = getAccuracyPercent();
+      const completedMissions = Object.values(state.missionStatus).filter(s => s === 'completed').length;
+      const lines = [
+        '====================================================',
+        'COLEGIO SAN TARSICIO – ENGLISH DEPARTMENT (GRADE 7)',
+        'ENGLISH QUEST: THE ULTIMATE B1 CHALLENGE – REPORT',
+        '====================================================',
+        `Student Name: ${state.studentName}`,
+        `Grade & Group: ${state.grade} – ${state.group}`,
+        `Total Points: ${state.points} PTS`,
+        `Missions Completed: ${completedMissions} / 9`,
+        `Correct Answers: ${state.correctCount}`,
+        `Incorrect Answers: ${state.incorrectCount}`,
+        `Overall Accuracy: ${pct}%`,
+        `Badges Unlocked (${state.unlockedBadges.length}): ${state.unlockedBadges.join(', ') || 'None yet'}`,
+        '',
+        '--- WRITING SUBMISSIONS ---',
+        ...(state.writingSubmissions.length
+          ? state.writingSubmissions.map((w, i) => `[${i + 1}] ${w.mission} (${w.wordCount} words, ${w.linkersCount} linkers):\n${w.text}\n`)
+          : ['No writing tasks submitted yet.']),
+        '===================================================='
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `English_Quest_B1_Results_${state.studentName.replace(/\s+/g, '_')}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetFullGame() {
+      playSound('click');
+      state.points = 0;
+      state.lives = 3;
+      state.correctCount = 0;
+      state.incorrectCount = 0;
+      state.unlockedBadges = [];
+      state.mistakesLog = [];
+      state.writingSubmissions = [];
+      MISSIONS.forEach(m => {
+        state.missionStatus[m.id] = m.id === 1 ? 'available' : 'locked';
+        state.missionScores[m.id] = 0;
+        state.topicStats[m.id] = { correct: 0, total: 0 };
+      });
+      updateHUD();
+      returnToMap();
+    }
+  </script>
+</body>
+</html>
